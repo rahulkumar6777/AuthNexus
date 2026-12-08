@@ -23,7 +23,7 @@ export default function AccountStep({ auth, sessions, busy, error, onChange }) {
     return (
         <>
             <header className="step-header account-heading">
-                <div><h1>Your account</h1><p>{user.name} · {user.email}</p></div>
+                <div><h1>Devices and sessions</h1><p>{user.name} · {user.email}</p></div>
                 <button type="button" className="secondary-button" disabled={busy} onClick={() =>
                     setAction({ path: "/logout", title: "Sign out of this device?", confirm: "Sign out", body: "You can sign in again with your email and password." })
                 }>Sign out</button>
@@ -44,6 +44,7 @@ export default function AccountStep({ auth, sessions, busy, error, onChange }) {
                                         <div className="session-info">
                                             <strong>{session.browser} on {session.operatingSystem}</strong>
                                             {session.current && <span className="current-session">This device</span>}
+                                            <p>{session.deviceCategory} · Started {when(session.createdAt)}</p>
                                             <p>Last active {when(session.lastActiveAt)}</p>
                                             <p>{session.rememberMe ? "Remembered session" : "Browser session"} · Ends {when(session.expiresAt)}</p>
                                         </div>

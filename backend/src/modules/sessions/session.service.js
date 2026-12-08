@@ -138,6 +138,14 @@ const lockAccount = (record, session, changes = {}, credentialHash) => User.find
     { session, returnDocument: "after" }
 ).select("+sessionVersion");
 
+export const lockSessionAccount = async (auth, session, credentialHash) => {
+    const user = await lockAccount(auth.record, session, {}, credentialHash);
+    if (!user || !await AuthSession.exists(currentSession(auth, new Date())).session(session)) {
+        throw Object.assign(new Error("Session expired"), { code: "SESSION_EXPIRED" });
+    }
+    return user;
+};
+
 const touchFields = (record, now) => ({
     lastActiveAt: now,
     idleExpiresAt: new Date(Math.min(record.absoluteExpiresAt, now.getTime() + getLifetime(record.rememberMe).idle))

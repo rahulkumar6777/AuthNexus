@@ -2,12 +2,15 @@ import app from "./app.js";
 import { env } from "./lib/env.js";
 import { connectDatabase, disconnectDatabase } from "./config/database.js";
 import { initializeLogin } from "./modules/auth/login.service.js";
+import User from "./modules/users/user.model.js";
 
 const startServer = async () => {
     try {
 
         // here i connect to the database before starting the server
         await connectDatabase();
+
+       // await User.
         await initializeLogin();
 
         const server = app.listen(env.PORT, env.HOST, () => {

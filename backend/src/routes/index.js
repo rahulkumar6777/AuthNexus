@@ -1,6 +1,7 @@
 import { Router } from "express";
 import mongoose from "mongoose";
 import authRoutes from "../modules/auth/auth.routes.js";
+import accountRoutes from "../modules/account/account.routes.js";
 
 
 const router = Router();
@@ -21,5 +22,6 @@ router.get("/health", (req, res) => {
 
 // routes for authentication
 router.use("/auth", authRoutes);
+router.use("/account", accountRoutes);
 
 export default router;

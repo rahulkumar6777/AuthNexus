@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import SecurityEvent from "./security-event.model.js";
 import { authDigest } from "../auth/login-throttle.service.js";
 import { sendMail } from "../mail/mail.service.js";
+import User from "../users/user.model.js";
 
 const day = 86400000;
 
@@ -15,17 +16,30 @@ export const recordSecurityEvent = (type, details = {}, session) => {
 export const recordSampledEvent = async (type, identity, details = {}) => {
     const now = new Date();
     const key = authDigest(type, [identity, Math.floor(now.getTime() / 60000)]);
-    await SecurityEvent.updateOne({ _id: key }, { $setOnInsert: {
+    const store = session => SecurityEvent.updateOne({ _id: key }, { $setOnInsert: {
         type, ...details, createdAt: now, expiresAt: new Date(now.getTime() + 30 * day)
-    } }, { upsert: true }).catch(error => {
+    } }, { upsert: true, session });
+
+    try {
+        if (!details.userId) await store();
+        else await User.db.transaction(async session => {
+            const account = await User.updateOne({ userId: details.userId }, { $inc: { authRevision: 1 } }, { session });
+            if (account.matchedCount) await store(session);
+        }, { writeConcern: { w: "majority" } });
+    } catch (error) {
         if (error.code !== 11000) throw error;
-    });
+    }
 };
 
 const descriptions = {
     unfamiliar_device: "A sign-in used a browser or device type we haven’t seen recently.",
     suspicious_login: "Your account was signed in after several unsuccessful sign-in attempts.",
-    logout_all: "All existing Identra sessions for your account were signed out."
+    logout_all: "All existing Identra sessions for your account were signed out.",
+    password_reset: "Your Identra password was reset. All existing sessions were signed out.",
+    password_changed: "Your Identra password was changed. All existing sessions were signed out.",
+    email_changed_old: "Your Identra sign-in email address was changed. All existing sessions were signed out.",
+    email_changed_new: "This is now your verified Identra sign-in address. All existing sessions were signed out.",
+    account_deleted: "Your Identra account was deleted. All existing sessions were signed out."
 };
 
 export const notifySecurityEvent = async (user, category) => {
@@ -33,19 +47,27 @@ export const notifySecurityEvent = async (user, category) => {
 
     try {
         const now = new Date();
-        const id = authDigest("notification", [user.userId, category]);
-        const result = await SecurityEvent.updateOne(
+        const id = authDigest("notification", [user.userId, category, user.email]);
+        const claim = session => SecurityEvent.updateOne(
             { _id: id, expiresAt: { $lte: now } },
-            { $set: { type: `notice_${category}`, userId: user.userId, createdAt: now, expiresAt: new Date(now.getTime() + day) } },
-            { upsert: true }
+            { $set: { type: `notice_${category}`, ...(category === "account_deleted" ? {} : { userId: user.userId }),
+                createdAt: now, expiresAt: new Date(now.getTime() + day) } },
+            { upsert: true, session }
         );
+        const result = category === "account_deleted" ? await claim() : await User.db.transaction(async session => {
+            const account = await User.updateOne({ userId: user.userId }, { $inc: { authRevision: 1 } }, { session });
+            return account.matchedCount ? claim(session) : null;
+        }, { writeConcern: { w: "majority" } });
+        if (!result) return;
         if (!result.modifiedCount && !result.upsertedCount) return;
 
         const message = descriptions[category];
+        const guidance = category === "account_deleted" ? "This address no longer signs in to that account."
+            : "If you don’t recognize this activity, review your account security.";
         await sendMail(user.email, {
             subject: "Identra security notice",
-            text: `${message}\nIf you don’t recognize this activity, review your active sessions.`,
-            html: `<div style="font-family:Arial,sans-serif;color:#1c553a"><h1>Identra security notice</h1><p>${message}</p><p>If you don’t recognize this activity, review your active sessions.</p></div>`
+            text: `${message}\n${guidance}`,
+            html: `<div style="font-family:Arial,sans-serif;color:#1c553a"><h1>Identra security notice</h1><p>${message}</p><p>${guidance}</p></div>`
         });
     } catch (error) {
         if (error.code !== 11000) console.warn("[SECURITY] Notification unavailable");

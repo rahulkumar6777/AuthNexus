@@ -20,6 +20,10 @@ const userSchema = new mongoose.Schema(
             maxlength: 100
         },
 
+        givenName: { type: String, trim: true, maxlength: 50 },
+        familyName: { type: String, trim: true, maxlength: 50 },
+        username: { type: String, trim: true, lowercase: true, minlength: 3, maxlength: 30, match: /^[a-z0-9_]+$/ },
+
         email: {
             type: String,
             required: true,
@@ -230,6 +234,7 @@ const userSchema = new mongoose.Schema(
 );
 
 userSchema.index({ status: 1, createdAt: -1 });
+userSchema.index({ username: 1 }, { unique: true, partialFilterExpression: { username: { $type: "string" } } });
 
 const User = mongoose.model("User", userSchema);
 

@@ -6,6 +6,8 @@ import VerificationRateLimit from "../modules/verification/verification-rate-lim
 import AuthSession from "../modules/sessions/session.model.js";
 import LoginThrottle from "../modules/auth/login-throttle.model.js";
 import SecurityEvent from "../modules/security/security-event.model.js";
+import AccountChallenge from "../modules/account/account-challenge.model.js";
+import AccountAvatar from "../modules/account/account-avatar.model.js";
 
 export const connectDatabase = async () => {
     await mongoose.connect(env.MONGODB_URI, {
@@ -29,7 +31,9 @@ export const connectDatabase = async () => {
         VerificationRateLimit.createIndexes(),
         AuthSession.createIndexes(),
         LoginThrottle.createIndexes(),
-        SecurityEvent.createIndexes()
+        SecurityEvent.createIndexes(),
+        AccountChallenge.createIndexes(),
+        AccountAvatar.createIndexes()
     ]);
 
     console.log("[DATABASE] MongoDB connected");

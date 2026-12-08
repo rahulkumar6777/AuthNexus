@@ -1,11 +1,12 @@
-async function request(path, { method = "GET", data, csrfToken, signal } = {}) {
+async function request(path, { method = "GET", data, csrfToken, signal, raw, download, scope = "auth" } = {}) {
     let response;
     try {
-        response = await fetch(`/api/v1/auth${path}`, {
+        response = await fetch(`/api/v1/${scope}${path}`, {
             method,
-            body: data ? JSON.stringify(data) : undefined,
+            body: raw ?? (data ? JSON.stringify(data) : undefined),
             headers: {
                 ...(data ? { "Content-Type": "application/json", "X-Identra-Request": "1" } : {}),
+                ...(raw ? { "Content-Type": "application/octet-stream" } : {}),
                 ...(csrfToken ? { "X-CSRF-Token": csrfToken } : {})
             },
             credentials: "same-origin",
@@ -19,14 +20,15 @@ async function request(path, { method = "GET", data, csrfToken, signal } = {}) {
         throw new Error("We couldn’t connect to Identra. Please try again.");
     }
 
+    if (response.ok && download) return response.blob();
     const result = await response.json().catch(() => null);
     if (!response.ok || !result?.success) {
         const retryAfter = Number(response.headers.get("Retry-After")) || 0;
         const message = response.status === 429
-            ? `Too many sign-in attempts. Try again in ${Math.max(1, retryAfter)} seconds.`
-            : response.status >= 500 || !result ? "Identra is temporarily unavailable. Please try again."
+            ? retryAfter ? `Too many requests. Try again in ${retryAfter} seconds.` : "Too many requests. Try again later."
+            : !result ? "Identra is temporarily unavailable. Please try again."
                 : result.message;
-        throw Object.assign(new Error(message), { status: response.status, retryAfter });
+        throw Object.assign(new Error(message), { status: response.status, retryAfter, code: result?.code, fields: result?.errors });
     }
     return result.data;
 }
@@ -35,5 +37,8 @@ export const sessionApi = {
     login: data => request("/login", { method: "POST", data }),
     me: signal => request("/me", { signal }),
     list: signal => request("/sessions", { signal }),
-    change: (path, csrfToken, method = "POST") => request(path, { method, csrfToken })
+    change: (path, csrfToken, method = "POST") => request(path, { method, csrfToken }),
+    password: (action, data) => request(`/password/${action}`, { method: "POST", data }),
+    authenticated: request,
+    account: (path, options) => request(path, { ...options, scope: "account" })
 };

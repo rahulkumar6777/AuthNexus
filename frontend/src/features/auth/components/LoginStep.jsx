@@ -32,6 +32,7 @@ export default function LoginStep({ onSubmit, pending, error, expired }) {
                 <ErrorMessage message={error} />
                 <PrimaryButton pending={pending}>{pending ? "Signing in…" : "Sign in"}</PrimaryButton>
             </form>
+            <p className="legal-note"><Link className="inline-link" to="/forgot-password">Forgot password?</Link></p>
             <p className="legal-note">New to Identra? <Link className="inline-link" to="/signup">Create an account</Link></p>
         </>
     );

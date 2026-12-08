@@ -1,10 +1,11 @@
+import { AccountError } from "../modules/account/account.error.js";
+
 export const notFound = (req, res) => {
     return res.status(404).json({
         success: false,
         message: "Route not found"
     });
 };
-
 export const errorHandler = (err, req, res, next) => {
     if (res.headersSent) {
         return next(err);
@@ -12,6 +13,10 @@ export const errorHandler = (err, req, res, next) => {
 
     if (err.code === "SESSION_EXPIRED") {
         return res.status(401).json({ success: false, message: "Sign in required" });
+    }
+
+    if (err instanceof AccountError) {
+        return res.status(err.status).json({ success: false, message: err.message });
     }
 
     if (err.code === "REGISTRATION_BUSY" || [

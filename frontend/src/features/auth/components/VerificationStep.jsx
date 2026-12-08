@@ -2,7 +2,10 @@ import { useRef, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { ErrorMessage, PrimaryButton } from "../../../components/FormControls.jsx";
 
-export default function VerificationStep({ email, expired, resendIn, pending, error, retryLabel, verify, resend, changeEmail }) {
+export default function VerificationStep({
+    email, expired, resendIn, pending, error, retryLabel, verify, resend, changeEmail,
+    title = "Check your inbox", description, backLabel = "Change email", codeHint = "Codes are valid for five minutes."
+}) {
     const [otp, setOtp] = useState("");
     const [position, setPosition] = useState(-1);
     const [localError, setLocalError] = useState("");
@@ -29,8 +32,8 @@ export default function VerificationStep({ email, expired, resendIn, pending, er
     return (
         <>
             <header className="step-header">
-                <h1>Check your inbox</h1>
-                <p>Enter the code sent to <strong className="email-text">{email}</strong>.</p>
+                <h1>{title}</h1>
+                <p>{description ?? <>Enter the code sent to <strong className="email-text">{email}</strong>.</>}</p>
             </header>
 
             <form className="form-stack" onSubmit={onSubmit} noValidate>
@@ -58,7 +61,7 @@ export default function VerificationStep({ email, expired, resendIn, pending, er
                             }}
                         />
                     </div>
-                    <p className="field-hint" id="otp-hint">{expired ? "Your code has expired. Request a new one below." : "Codes are valid for five minutes."}</p>
+                    <p className="field-hint" id="otp-hint">{expired ? "Your code has expired. Request a new one below." : codeHint}</p>
                 </div>
                 <ErrorMessage id="otp-error" message={localError || error} />
                 <PrimaryButton pending={pending === "verify"} disabled={expired || Boolean(pending) || Boolean(retryLabel)}>
@@ -66,8 +69,8 @@ export default function VerificationStep({ email, expired, resendIn, pending, er
                 </PrimaryButton>
             </form>
             <div className="verify-actions">
-                <button type="button" className="text-link" onClick={changeEmail} disabled={Boolean(pending)}><ArrowLeft size={15} /> Change email</button>
-                <button type="button" className="text-link" disabled={Boolean(pending || resendIn || retryLabel)} onClick={async () => {
+                <button type="button" className="text-link" onClick={changeEmail} disabled={Boolean(pending)}><ArrowLeft size={15} /> {backLabel}</button>
+                {resend && <button type="button" className="text-link" disabled={Boolean(pending || resendIn || retryLabel)} onClick={async () => {
                     if (await resend()) {
                         update("");
                         requestAnimationFrame(() => {
@@ -76,7 +79,7 @@ export default function VerificationStep({ email, expired, resendIn, pending, er
                             setPosition(0);
                         });
                     }
-                }}>{pending === "send" ? "Requesting…" : resendIn ? `Resend in ${resendIn}s` : "Resend code"}</button>
+                }}>{pending === "send" ? "Requesting…" : resendIn ? `Resend in ${resendIn}s` : "Resend code"}</button>}
             </div>
         </>
     );

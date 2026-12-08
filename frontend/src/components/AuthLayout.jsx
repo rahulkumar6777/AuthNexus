@@ -1,5 +1,5 @@
 import { ArrowUpRight, Check, ChevronRight, Moon, Sun } from "lucide-react";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Link } from "react-router";
 
 const steps = ["Email", "Verification", "Profile"];
@@ -43,7 +43,14 @@ const publicUrl = (value) => {
     return undefined;
 };
 
-export default function AuthLayout({ step, legal, reloadLegal, children, variant = "signup" }) {
+const darkPreference = "(prefers-color-scheme: dark)";
+const subscribeAppearance = listener => {
+    const preference = window.matchMedia(darkPreference);
+    preference.addEventListener("change", listener);
+    return () => preference.removeEventListener("change", listener);
+};
+
+export default function AuthLayout({ step, legal, reloadLegal, children, variant = "signup", appearance }) {
     const [mode, setMode] = useState(() => {
         try {
             const saved = localStorage.getItem("identra-theme");
@@ -51,11 +58,14 @@ export default function AuthLayout({ step, legal, reloadLegal, children, variant
         } catch {
             // The system preference remains available.
         }
-        return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        return null;
     });
+    const systemDark = useSyncExternalStore(subscribeAppearance, () => window.matchMedia(darkPreference).matches);
+    const systemMode = systemDark ? "dark" : "light";
+    const theme = appearance === "system" ? systemMode : appearance ?? mode ?? systemMode;
 
     function toggleTheme() {
-        const next = mode === "dark" ? "light" : "dark";
+        const next = theme === "dark" ? "light" : "dark";
         setMode(next);
         try {
             localStorage.setItem("identra-theme", next);
@@ -69,15 +79,16 @@ export default function AuthLayout({ step, legal, reloadLegal, children, variant
     const showLegal = () => document.getElementById("signup-legal").showModal();
 
     return (
-        <div className="auth-shell" data-theme={mode} data-view={variant}>
+        <div className="auth-shell" data-theme={theme} data-view={variant}>
             <header className="topbar">
                 <div className="wordmark"><img src="/favicon.svg" alt="" width="37" height="37" />Identra<span>.</span></div>
                 <div className="top-actions">
                     {variant === "signup" && <Link className="text-link" to="/login">Sign in</Link>}
                     <button type="button" className="text-link desktop-legal" onClick={showLegal}>Terms & privacy <ArrowUpRight size={14} /></button>
-                    <button type="button" className="icon-button" onClick={toggleTheme} aria-label={mode === "dark" ? "Switch to light theme" : "Switch to dark theme"}>
-                        {mode === "dark" ? <Sun size={17} /> : <Moon size={17} />}
-                    </button>
+                    {!appearance && <button type="button" className="icon-button" onClick={toggleTheme}
+                        aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}>
+                        {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
+                    </button>}
                 </div>
             </header>
 
@@ -111,7 +122,7 @@ export default function AuthLayout({ step, legal, reloadLegal, children, variant
 
             <dialog id="signup-legal" className="legal-dialog" aria-labelledby="legal-title">
                 <h2 id="legal-title">Terms & privacy</h2>
-                <p>These are the policy versions supplied by Identra for this registration.</p>
+                <p>These are Identra’s current policy versions.</p>
                 {legal.data ? (
                     <dl>
                         <div><dt>{termsUrl ? <a href={termsUrl} target="_blank" rel="noopener noreferrer">Terms of service ↗</a> : "Terms of service"}</dt><dd>{legal.data.termsVersion}</dd></div>

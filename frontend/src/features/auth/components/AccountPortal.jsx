@@ -4,13 +4,14 @@ import AuthLayout from "../../../components/AuthLayout.jsx";
 import { ErrorMessage } from "../../../components/FormControls.jsx";
 import { signupApi } from "../services/signupApi.js";
 import { sessionApi } from "../services/sessionApi.js";
-import AccountStep from "./AccountStep.jsx";
+import AccountCenter from "../../account/AccountCenter.jsx";
 import LoginStep from "./LoginStep.jsx";
 
 const cookieOperation = task => navigator.locks ? navigator.locks.request("identra-session", task) : task();
 
 export default function AccountPortal() {
     const { pathname } = useLocation();
+    const inAccount = pathname === "/account" || pathname.startsWith("/account/");
     const navigate = useNavigate();
     const [auth, setAuth] = useState(null);
     const [sessions, setSessions] = useState(null);
@@ -42,14 +43,14 @@ export default function AccountPortal() {
             setAuth(current);
             setSessions(active);
             setCheckError("");
-            if (pathname === "/login") navigate("/account", { replace: true });
+            if (!inAccount) navigate("/account", { replace: true });
         } catch (failure) {
             if (controller.signal.aborted) return;
             setAuth(null);
             setSessions(null);
             if (failure.status === 401) {
                 setCheckError("");
-                if (pathname === "/account") {
+                if (inAccount) {
                     setExpired(true);
                     navigate("/login", { replace: true });
                 }
@@ -59,7 +60,7 @@ export default function AccountPortal() {
         } finally {
             if (!controller.signal.aborted) setChecking(false);
         }
-    }, [navigate, pathname]);
+    }, [navigate, inAccount]);
 
     useEffect(() => {
         reloadLegal();
@@ -88,13 +89,13 @@ export default function AccountPortal() {
     }, [refresh]);
 
     useEffect(() => {
-        if (!auth || pathname !== "/account") return;
+        if (!auth || !inAccount) return;
 
         const remaining = Date.parse(auth.session.expiresAt) - Date.now();
         const timer = window.setTimeout(() => { void refresh({ hide: true }); },
             Math.max(0, Math.min(remaining, 2147483647)));
         return () => window.clearTimeout(timer);
-    }, [auth, pathname, refresh]);
+    }, [auth, inAccount, refresh]);
 
     async function run(action) {
         if (pendingChange.current) return false;
@@ -109,7 +110,7 @@ export default function AccountPortal() {
             return true;
         } catch (failure) {
             if (failure.status === 401 || failure.status === 403) {
-                if (pathname === "/account") {
+                if (inAccount) {
                     pendingChange.current = false;
                     await refresh({ hide: true });
                 }
@@ -147,12 +148,49 @@ export default function AccountPortal() {
         }
     });
 
+    const perform = (path, { scope = "account", password, endsSession, ...options }) => cookieOperation(async () => {
+        if (pendingChange.current) throw new Error("An account change is already in progress.");
+        pendingChange.current = true;
+        refreshRequest.current?.abort();
+        try {
+            let csrfToken = auth.csrfToken;
+            if (password !== undefined) {
+                const refreshed = await sessionApi.authenticated("/reauthenticate", {
+                    method: "POST", data: { currentPassword: password }, csrfToken
+                });
+                csrfToken = refreshed.csrfToken;
+                setAuth(value => value?.session.sessionId === auth.session.sessionId ? { ...value, csrfToken } : value);
+                channel.current?.postMessage("changed");
+            }
+            const result = await sessionApi.authenticated(path, { ...options, scope, csrfToken });
+            if (endsSession) {
+                setAuth(null);
+                setSessions(null);
+                channel.current?.postMessage("changed");
+                navigate("/login", { replace: true });
+            } else if (path === "/preferences") {
+                setAuth(await sessionApi.me());
+            }
+            return result;
+        } catch (failure) {
+            if (failure.message === "Invalid request verification" || failure.message === "Sign in required") {
+                pendingChange.current = false;
+                void refresh({ hide: true });
+            }
+            throw failure;
+        } finally {
+            pendingChange.current = false;
+        }
+    });
+
     return (
-        <AuthLayout step={null} legal={legal} reloadLegal={reloadLegal} variant={pathname === "/account" ? "account" : "login"}>
-            {() => (
+        <AuthLayout step={null} legal={legal} reloadLegal={reloadLegal} variant={inAccount ? "account" : "login"}
+            appearance={inAccount ? auth?.user.preferences.theme : undefined}>
+            {showLegal => (
                 checking ? <p role="status" className="account-status">Checking your session…</p>
-                    : pathname === "/account" ? (
-                        auth ? <AccountStep auth={auth} sessions={sessions} busy={busy} error={error} onChange={change} />
+                    : inAccount ? (
+                        auth ? <AccountCenter key={auth.user.userId} auth={auth} sessions={sessions} busy={busy}
+                            error={error} onChange={change} perform={perform} showLegal={showLegal} />
                             : <div className="form-stack"><ErrorMessage message={checkError || "Your session is unavailable."} />
                                 <button type="button" className="secondary-button" onClick={() => refresh({ hide: true })}>Try again</button></div>
                     ) : <LoginStep onSubmit={login} pending={busy} error={error} expired={expired} />

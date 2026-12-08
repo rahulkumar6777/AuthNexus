@@ -11,5 +11,6 @@ const schema = new mongoose.Schema({
 }, { versionKey: false });
 
 schema.index({ userId: 1, type: 1, device: 1, createdAt: -1 });
+schema.index({ userId: 1, createdAt: -1, _id: -1 });
 
 export default mongoose.model("SecurityEvent", schema);
