@@ -2,6 +2,12 @@
 
 ## Summary
 
+### Redis API quota isolation
+
+The API previously used one Redis IP quota for every versioned request, so ordinary polling and media reads could exhaust the same budget as login or account changes. API admission now selects one independent workload quota. The existing endpoint-specific limits remain in place. The Express stores expose their independent namespaces so layered checks on the same request are distinguished.
+
+The isolated MongoDB and Redis run reported seven passes, including six scenarios and their parent suite. It verified shared counters across two Node processes, 112 successful mixed session and Console requests past the old aggregate limit, independent read and write quotas, separate media limits, the existing signup send/resend cap, bounded unmatched requests, and fail-closed Redis outage behavior. The temporary test harness and disposable services were removed after verification.
+
 ### Phase 7 application management
 
 The final Phase 7 runner reported nine passes, including its parent suite, with zero failures and zero skipped cases. Verification used isolated MongoDB 8.0.18 and Redis 8.12.1, synthetic users and tenants, mocked SMTP, compromised-password screening and Cloudinary responses, and Chromium against the production frontend build. Both npm audits reported zero known vulnerabilities, and frontend lint and build passed. The [verification record](SECURITY_TEST_REPORT.md) lists the exercised controls and coverage limits.

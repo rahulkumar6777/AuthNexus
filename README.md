@@ -134,7 +134,17 @@ docker run -d --name identra-redis -p 127.0.0.1:6379:6379 -v identra_redis_data:
 
 Set `REDIS_URL` to your Redis endpoint. Use a private, authenticated service with TLS (`rediss://`) for remote deployments. API replicas in the same environment must use the same endpoint, `REDIS_KEY_PREFIX` and `AUTH_HMAC_SECRET`. Use an environment-specific prefix. Keep eviction disabled for quota keys and size memory to the number of active clients and counters. A restart without restored Redis data or changing the prefix resets active quota windows. At initial cutover, switch API replicas together so old and new versions do not count requests separately.
 
-Redis applies the shared API and registration limits, signup IP limits, account and recovery request limits, and workspace invitation quotas. The limiter uses expiring keyed digests and denies requests with `503` if Redis is unavailable. MongoDB remains authoritative for sessions, login cooldowns, verification and recovery proofs, membership and audit records.
+Redis keeps separate API quotas by request group. The limits are shared across backend instances and are counted per client IP. GET and HEAD use the same read quotas.
+
+| Request group | API limit |
+| --- | --- |
+| Session reads and account reads | 180 per minute each |
+| Developer Console reads | 360 per minute |
+| Legal metadata and media reads | 120 per minute each |
+| Login, signup, recovery, other auth writes, account writes and developer writes | 100 per 10 minutes each |
+| Unclassified API requests | 100 per 10 minutes |
+
+Endpoint-specific limits still apply for registration, OTPs, recovery, account mutations and workspace invitations. Health checks report readiness outside the rate limits. Quotas use expiring keyed digests and regular API requests return `503` if Redis is unavailable. MongoDB remains authoritative for sessions, login cooldowns, verification and recovery proofs, membership and audit records. The request groups reuse the Redis-backed Express store. [Express rate-limit stores](https://github.com/express-rate-limit/express-rate-limit/blob/main/docs/reference/stores.mdx)
 
 ### 5. Start the backend
 
