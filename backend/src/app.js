@@ -6,6 +6,7 @@ import rateLimit from "express-rate-limit";
 import { enforceIngress, isTrustedProxy, sessionConfig } from "./config/session.js";
 import routes from "./routes/index.js";
 import { notFound, errorHandler } from "./middleware/error.middleware.js";
+import { redisRateLimitStore } from "./utils/request-quota.js";
 
 
 const app = express();
@@ -16,9 +17,13 @@ app.use(helmet({ strictTransportSecurity: sessionConfig.production ? {
 } : false }));
 
 
+const apiWindow = 10 * 60 * 1000;
+const apiLimit = 100;
 const apiLimiter = rateLimit({
-    windowMs: 10 * 60 * 1000,
-    limit: 100,
+    windowMs: apiWindow,
+    limit: apiLimit,
+    store: redisRateLimitStore("api:ip", apiLimit, apiWindow),
+    skip: req => /^\/health\/?$/i.test(req.path),
     standardHeaders: true,
     legacyHeaders: false,
 

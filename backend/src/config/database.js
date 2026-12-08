@@ -2,12 +2,12 @@ import mongoose from "mongoose";
 import { env } from "../lib/env.js";
 import User from "../modules/users/user.model.js";
 import Verification from "../modules/verification/verification.model.js";
-import VerificationRateLimit from "../modules/verification/verification-rate-limit.model.js";
 import AuthSession from "../modules/sessions/session.model.js";
 import LoginThrottle from "../modules/auth/login-throttle.model.js";
 import SecurityEvent from "../modules/security/security-event.model.js";
 import AccountChallenge from "../modules/account/account-challenge.model.js";
 import AccountAvatar from "../modules/account/account-avatar.model.js";
+import AccountAvatarCleanup from "../modules/account/account-avatar-cleanup.model.js";
 import { developerModels } from "../modules/developer/developer.model.js";
 
 export const connectDatabase = async () => {
@@ -29,12 +29,12 @@ export const connectDatabase = async () => {
     await Promise.all([
         User.createIndexes(),
         Verification.createIndexes(),
-        VerificationRateLimit.createIndexes(),
         AuthSession.createIndexes(),
         LoginThrottle.createIndexes(),
         SecurityEvent.createIndexes(),
         AccountChallenge.createIndexes(),
         AccountAvatar.createIndexes(),
+        AccountAvatarCleanup.createIndexes(),
         ...developerModels.map(model => model.createIndexes())
     ]);
 

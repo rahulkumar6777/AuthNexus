@@ -6,12 +6,16 @@ import { validate } from "../../middleware/validate.middleware.js";
 import verificationRoutes from "../verification/verification.routes.js";
 import loginRoutes from "./login.routes.js";
 import passwordRoutes from "../account/password.routes.js";
+import { redisRateLimitStore } from "../../utils/request-quota.js";
 
 const router = Router();
 
+const registerWindow = 15 * 60 * 1000;
+const registerLimit = 5;
 const registerLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    limit: 5,
+    windowMs: registerWindow,
+    limit: registerLimit,
+    store: redisRateLimitStore("register:ip", registerLimit, registerWindow),
     standardHeaders: true,
     legacyHeaders: false,
     message: {

@@ -19,7 +19,7 @@ export const errorHandler = (err, req, res, next) => {
         return res.status(err.status).json({ success: false, message: err.message });
     }
 
-    if (err.code === "REGISTRATION_BUSY" || [
+    if (["REGISTRATION_BUSY", "REDIS_UNAVAILABLE"].includes(err.code) || [
         "MongoServerSelectionError", "MongooseServerSelectionError", "MongoOperationTimeoutError",
         "MongoNetworkError", "MongoNetworkTimeoutError", "MongoNotConnectedError", "MongoWaitQueueTimeoutError"
     ].includes(err.name)) {

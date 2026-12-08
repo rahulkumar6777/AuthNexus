@@ -5,7 +5,7 @@ import AuthSession from "../sessions/session.model.js";
 import { notifySecurityEvent, recordSecurityEvent } from "../security/security-event.service.js";
 import SecurityEvent from "../security/security-event.model.js";
 import AccountChallenge from "./account-challenge.model.js";
-import AccountAvatar from "./account-avatar.model.js";
+import { deleteAccountAvatar } from "./account-avatar.service.js";
 import Verification from "../verification/verification.model.js";
 import { challengeId, consumeChallenge, deliverChallenge, invalidChallenge, issueChallenge, readyChallenge, verifyChallenge } from "./account-challenge.service.js";
 import { AccountError } from "./account.error.js";
@@ -115,7 +115,7 @@ export async function confirmAccountDeletion(auth, token) {
         await cleanupDeveloperAccount(user, session);
         await AuthSession.deleteMany({ userId: user.userId }, { session });
         await AccountChallenge.deleteMany({ userId: user.userId }, { session });
-        await AccountAvatar.deleteOne({ _id: user.userId }, { session });
+        await deleteAccountAvatar(user.userId, session);
         await SecurityEvent.deleteMany({ userId: user.userId }, { session });
         await Verification.deleteOne({ _id: user.email, purpose: "signup" }, { session });
         await User.deleteOne({ userId: user.userId }, { session });

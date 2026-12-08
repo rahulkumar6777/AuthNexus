@@ -4,8 +4,7 @@ import { legalConfig } from "../../config/legal.js";
 import { csrfFor, listSessions, rotateSession } from "../sessions/session.service.js";
 import { withinAccountLimit } from "./account-limit.js";
 import { AccountError } from "./account.error.js";
-import AccountAvatar from "./account-avatar.model.js";
-import { removeAvatar, saveAvatar } from "./account-avatar.service.js";
+import { readAvatar, removeAvatar, saveAvatar } from "./account-avatar.service.js";
 import { changePassword, requestRecovery, resetPassword, verifyRecovery } from "./account-password.service.js";
 import { confirmAccountDeletion, confirmEmailChange, securityActivity, serializeAccount, startAccountChallenge, updateAccount, verifyAccountChallenge } from "./account.service.js";
 
@@ -84,9 +83,8 @@ export const removePicture = async (req, res) => {
 };
 export const getPicture = async (req, res) => {
     if (!/^[a-f0-9-]{36}$/.test(req.params.revision)) throw new AccountError(404, "Picture not found.");
-    const picture = await AccountAvatar.findOne({ _id: req.auth.userId, revision: req.params.revision });
-    if (!picture) throw new AccountError(404, "Picture not found.");
-    return res.type("image/webp").send(picture.image);
+    const image = await readAvatar(req.auth.userId, req.params.revision);
+    return res.type("image/webp").send(image);
 };
 
 export const startEmail = async (req, res) => {

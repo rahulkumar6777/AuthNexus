@@ -1,16 +1,16 @@
 import app from "./app.js";
 import { env } from "./lib/env.js";
 import { connectDatabase, disconnectDatabase } from "./config/database.js";
+import { connectRedis, disconnectRedis } from "./config/redis.js";
+import { cloudinaryEnabled } from "./config/cloudinary.js";
+import { cleanAvatars } from "./modules/account/account-avatar-storage.js";
 import { initializeLogin } from "./modules/auth/login.service.js";
-import User from "./modules/users/user.model.js";
 
 const startServer = async () => {
     try {
 
         // here i connect to the database before starting the server
-        await connectDatabase();
-
-       // await User.
+        await Promise.all([connectDatabase(), connectRedis()]);
         await initializeLogin();
 
         const server = app.listen(env.PORT, env.HOST, () => {
@@ -20,16 +20,22 @@ const startServer = async () => {
         });
 
 
+        const cleanup = cloudinaryEnabled ? setInterval(cleanAvatars, 15000) : undefined;
+        cleanup?.unref();
+        void cleanAvatars();
+
         let shuttingDown = false;
         const shutdown = () => {
 
             if (shuttingDown) return;
             shuttingDown = true;
+            clearInterval(cleanup);
 
             console.log("[SERVER] Shutting down");
 
             server.close(async () => {
                 try {
+                    disconnectRedis();
                     await disconnectDatabase();
                     process.exit(0);
                 } catch {
@@ -49,7 +55,7 @@ const startServer = async () => {
         process.on("SIGINT", shutdown);
 
     } catch {
-        console.error("[STARTUP ERROR] Could not initialize MongoDB, required indexes, or server");
+        console.error("[STARTUP ERROR] Could not initialize MongoDB, Redis, required indexes, or server");
         process.exit(1);
     }
 };
