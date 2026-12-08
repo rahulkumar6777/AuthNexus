@@ -3,6 +3,7 @@ import rateLimit from "express-rate-limit";
 import { register, getLegalVersions } from "./auth.controller.js";
 import { registerSchema } from "./auth.validator.js";
 import { validate } from "../../middleware/validate.middleware.js";
+import verificationRoutes from "../verification/verification.routes.js";
 
 const router = Router();
 
@@ -18,7 +19,11 @@ const registerLimiter = rateLimit({
 });
 
 router.get("/legal", getLegalVersions);
-router.post("/register", registerLimiter, validate(registerSchema), register);
+router.use("/signup", verificationRoutes);
+router.post("/register", (req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    next();
+}, registerLimiter, validate(registerSchema), register);
 
 
 export default router;

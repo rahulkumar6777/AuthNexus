@@ -9,7 +9,12 @@ export const register = async (req, res, next) => {
         const user = await registerUser(
             req.validatedBody
         );
-        res.set("Cache-Control", "no-store");
+        if (!user) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid or expired signup token"
+            });
+        }
 
         return res.status(201).json({
             success: true,

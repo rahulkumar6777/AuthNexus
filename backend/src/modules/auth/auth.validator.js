@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { legalConfig } from "../../config/legal.js";
+import { signupEmailSchema } from "../verification/verification.validator.js";
 import { isValidCountry, isValidBirthDate, normalizePhoneNumber, isValidTimezone, isValidLocale } from "../../utils/profile.js";
 
 
@@ -33,11 +34,9 @@ export const registerSchema = z.object({
         )
         .optional(),
 
-    email: z.string()
-        .trim()
-        .toLowerCase()
-        .max(254)
-        .email("Invalid email address"),
+    email: signupEmailSchema,
+
+    signupToken: z.string().regex(/^[A-Za-z0-9_-]{43}$/, "Invalid signup token"),
 
     password: z.string()
         .refine(

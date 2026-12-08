@@ -1,7 +1,6 @@
 import app from "./app.js";
 import { env } from "./lib/env.js";
 import { connectDatabase, disconnectDatabase } from "./config/database.js";
-import User from "./modules/users/user.model.js";
 
 const startServer = async () => {
     try {
@@ -44,8 +43,8 @@ const startServer = async () => {
         process.on("SIGTERM", shutdown);
         process.on("SIGINT", shutdown);
 
-    } catch (error) {
-        console.error("[STARTUP ERROR]", error.message);
+    } catch {
+        console.error("[STARTUP ERROR] Could not initialize MongoDB, required indexes, or server");
         process.exit(1);
     }
 };
