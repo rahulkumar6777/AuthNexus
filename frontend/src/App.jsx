@@ -7,6 +7,7 @@ import EmailStep from "./features/auth/components/EmailStep.jsx";
 import VerificationStep from "./features/auth/components/VerificationStep.jsx";
 import ProfileStep from "./features/auth/components/ProfileStep.jsx";
 import SuccessStep from "./features/auth/components/SuccessStep.jsx";
+import AccountPortal from "./features/auth/components/AccountPortal.jsx";
 import { signupApi } from "./features/auth/services/signupApi.js";
 import { emailSchema, emptyProfile, profileSchema } from "./features/auth/validators/signup.js";
 
@@ -17,6 +18,12 @@ const successPath = "/signup/complete";
 const secondsUntil = (deadline, now) => Math.max(0, Math.ceil((deadline - now) / 1000));
 
 export default function App() {
+    const { pathname } = useLocation();
+    if (pathname === "/login" || pathname === "/account") return <AccountPortal />;
+    return <Signup />;
+}
+
+function Signup() {
     const { pathname } = useLocation();
     const navigate = useNavigate();
     const [challenge, setChallenge] = useState(null);

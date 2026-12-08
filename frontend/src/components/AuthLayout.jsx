@@ -1,5 +1,6 @@
 import { ArrowUpRight, Check, ChevronRight, Moon, Sun } from "lucide-react";
 import { useState } from "react";
+import { Link } from "react-router";
 
 const steps = ["Email", "Verification", "Profile"];
 
@@ -42,7 +43,7 @@ const publicUrl = (value) => {
     return undefined;
 };
 
-export default function AuthLayout({ step, legal, reloadLegal, children }) {
+export default function AuthLayout({ step, legal, reloadLegal, children, variant = "signup" }) {
     const [mode, setMode] = useState(() => {
         try {
             const saved = localStorage.getItem("identra-theme");
@@ -68,10 +69,11 @@ export default function AuthLayout({ step, legal, reloadLegal, children }) {
     const showLegal = () => document.getElementById("signup-legal").showModal();
 
     return (
-        <div className="auth-shell" data-theme={mode}>
+        <div className="auth-shell" data-theme={mode} data-view={variant}>
             <header className="topbar">
                 <div className="wordmark"><img src="/favicon.svg" alt="" width="37" height="37" />Identra<span>.</span></div>
                 <div className="top-actions">
+                    {variant === "signup" && <Link className="text-link" to="/login">Sign in</Link>}
                     <button type="button" className="text-link desktop-legal" onClick={showLegal}>Terms & privacy <ArrowUpRight size={14} /></button>
                     <button type="button" className="icon-button" onClick={toggleTheme} aria-label={mode === "dark" ? "Switch to light theme" : "Switch to dark theme"}>
                         {mode === "dark" ? <Sun size={17} /> : <Moon size={17} />}
@@ -85,13 +87,13 @@ export default function AuthLayout({ step, legal, reloadLegal, children }) {
                     <div className="brand-copy">
                         <div className="brand-rule" />
                         <p className="brand-title">Your identity.<br />In your hands.</p>
-                        <p className="brand-description">Set up your account and choose which profile details to share.</p>
+                        <p className="brand-description">{variant === "signup" ? "Set up your account and choose which profile details to share." : "Sign in to review your account and manage your active sessions."}</p>
                     </div>
                 </aside>
 
                 <main className="main-panel" id="main-content">
                     <div className="form-column">
-                        <ol className="steps" aria-label="Registration progress">
+                        {step !== null && <ol className="steps" aria-label="Registration progress">
                             {steps.map((name, index) => (
                                 <li key={name} aria-current={index === step ? "step" : undefined} data-complete={index < step}>
                                     <span className="step-number" aria-hidden="true">{index < step ? <Check size={13} /> : index + 1}</span>
@@ -99,7 +101,7 @@ export default function AuthLayout({ step, legal, reloadLegal, children }) {
                                     {index < 2 && <ChevronRight aria-hidden="true" className="step-divider" size={13} />}
                                 </li>
                             ))}
-                        </ol>
+                        </ol>}
                         {children(showLegal)}
                     </div>
                 </main>

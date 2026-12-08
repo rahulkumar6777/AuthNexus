@@ -14,13 +14,13 @@ export function Field({ label, id, error, hint, children }) {
     );
 }
 
-export function PasswordField({ label, name, field, error, hint }) {
+export function PasswordField({ label, name, field, error, hint, autoComplete = "new-password" }) {
     const [visible, setVisible] = useState(false);
     return (
         <Field label={label} id={name} error={error} hint={hint}>
             {attributes => (
                 <div className="input-wrap">
-                    <input {...attributes} {...field} type={visible ? "text" : "password"} autoComplete="new-password" required />
+                    <input {...attributes} {...field} type={visible ? "text" : "password"} autoComplete={autoComplete} required />
                     <button type="button" className="password-toggle" aria-label={`${visible ? "Hide" : "Show"} ${label.toLowerCase()}`} onClick={() => setVisible(!visible)}>
                         {visible ? <EyeOff size={17} /> : <Eye size={17} />}
                     </button>
