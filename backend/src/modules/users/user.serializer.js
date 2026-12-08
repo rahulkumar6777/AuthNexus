@@ -5,9 +5,6 @@ export const serializeUser = (user) => {
         userId: user.userId,
 
         name: user.name,
-        givenName: user.givenName,
-        familyName: user.familyName,
-        username: user.username,
 
         email: user.email,
         emailVerified: user.emailVerified,

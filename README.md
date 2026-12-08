@@ -14,7 +14,7 @@ This project is currently in early development.
 - Argon2id — password hashing
 - Zod — input and environment validation
 - Nodemailer — SMTP delivery for verification and welcome emails
-- React and Vite — planned frontend
+- React, Vite and Tailwind CSS — signup frontend
 - Docker — local development and deployment
 
 ## Project Structure
@@ -55,7 +55,6 @@ oauth-platform/
     │   │   └── token.js
     │   ├── app.js
     │   └── server.js
-    ├── .env.example
     └── package.json
 ```
 
@@ -76,7 +75,25 @@ Nodemailer is already in the package manifest and lockfile.
 
 ### 2. Configure environment variables
 
-Copy `backend/.env.example` to `backend/.env` and fill in the SMTP values. Generate a dedicated 32-byte secret for `OTP_HMAC_SECRET`:
+Create `backend/.env` with the following local configuration. Fill in the OTP secret and your SMTP settings before starting the backend.
+
+```dotenv
+NODE_ENV=development
+PORT=4000
+HOST=127.0.0.1
+MONGODB_URI=mongodb://127.0.0.1:27017/oauth_platform?replicaSet=rs0&directConnection=true
+ISSUER_URL=http://localhost:4000
+FRONTEND_URL=http://localhost:5173
+OTP_HMAC_SECRET=
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=
+SMTP_PASS=
+SMTP_FROM=accounts@example.com
+```
+
+Generate a dedicated 32-byte secret for `OTP_HMAC_SECRET`:
 
 ```bash
 node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
@@ -99,7 +116,7 @@ docker exec identra-mongodb mongosh --eval 'rs.initiate({_id:"rs0",members:[{_id
 
 Run the second command once MongoDB is listening, then wait for `rs.status()` to show a primary. The example URI is intended for a backend running on the host. If you already have a database, back it up and plan how to migrate its data before switching. For production, use an authenticated, TLS-enabled replica set or a supported sharded cluster with reachable member hostnames. Startup checks the topology and builds the required indexes before accepting requests. Registration fails closed when transactions are unavailable.
 
-The verification collection uses MongoDB's unique `_id` index for one record per normalized email. Verification and IP counter collections both have a TTL index on `purgeAt`. Verification records are retained long enough to enforce the rolling hourly limits, while each OTP and token has its own expiration check. The User model retains its existing indexes, including unique email and user ID and the partial unique username index.
+The verification collection uses MongoDB's unique `_id` index for one record per normalized email. Verification and IP counter collections both have a TTL index on `purgeAt`. Verification records are retained long enough to enforce the rolling hourly limits, while each OTP and token has its own expiration check. The User model defines unique email and user ID indexes. Older databases may still contain the retired username index and legacy profile fields.
 
 ### 4. Start the backend
 
@@ -121,6 +138,8 @@ The endpoint should return the server status and MongoDB connection status once 
 
 ## Email verification and registration
 
+Start the backend, then run `npm ci` and `npm run dev` from `frontend/` in a separate terminal. Open the URL printed by Vite to use the signup UI. See the [frontend setup](frontend/README.md) and [project status](PROJECT_STATUS.md).
+
 Get the legal versions, send a code, and submit the latest code from the inbox as `otp`. Use the returned `data.signupToken` for the register request. Keep OTPs, passwords and signup tokens private.
 
 | Method and path | Request | Expected result |
@@ -129,7 +148,7 @@ Get the legal versions, send a code, and submit the latest code from the inbox a
 | `POST /api/v1/auth/signup/send-otp` | `email` | `202` with a generic message and empty `data` |
 | `POST /api/v1/auth/signup/resend-otp` | `email` | Same `202` response, including during a cooldown or email quota |
 | `POST /api/v1/auth/signup/verify-otp` | `email`, `otp` as a six-character string | `200` with `data.signupToken` and `data.expiresIn` of 900 seconds. Invalid or expired codes return `400`. |
-| `POST /api/v1/auth/register` | `email`, `signupToken`, `name`, `password`, both legal versions and acknowledgements, and optional profile fields | `201` with the user profile. Invalid, expired or consumed tokens return `400`. Duplicate email or username after token proof returns a generic `409`. |
+| `POST /api/v1/auth/register` | `email`, `signupToken`, `name`, `password`, both legal versions and acknowledgements, and optional profile fields | `201` with the user profile. Invalid, expired or consumed tokens return `400`. A duplicate email after token proof returns a generic `409`. |
 
 Codes expire after five minutes. Send and resend share a 60-second cooldown and a rolling maximum of five sends per email per hour. Five incorrect guesses in a rolling hour block further guesses and sends until a guess ages out. Resending replaces the active code and preserves the incorrect-guess history. Signup endpoints apply additional shared MongoDB-backed IP limits. Send and resend share 20 requests per 15-minute window, and verify allows 40. These limits return `429` and a `Retry-After` header.
 

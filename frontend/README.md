@@ -1,19 +1,21 @@
-# React + Vite
+# Identra frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The React frontend implements the current Identra signup API. Start the MongoDB replica set and backend first. The root README covers the database and SMTP configuration.
 
-Currently, two official plugins are available:
+```bash
+cd frontend
+npm ci
+npm run dev
+```
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Open the local URL reported by Vite. To point the dev or preview proxy at a different backend, copy `env.example` to `.env.local` and set `IDENTRA_API_TARGET`. The default is `http://127.0.0.1:4000`. Set `VITE_TERMS_URL` and `VITE_PRIVACY_URL` to the public HTTPS policy documents before enabling public registration. The backend supplies policy version IDs, and the frontend submits those IDs with acceptance.
 
-## React Compiler
+```bash
+npm run lint
+npm run build
+npm run preview
+```
 
-The React Compiler is enabled on this template. See [this documentation](https://react.dev/learn/react-compiler) for more information.
+For deployment, serve the built files over HTTPS, return `index.html` for client-side signup routes, and forward `/api/v1/*` to the backend on the same origin. Do not add backend secrets to `VITE_*` variables. The preview server is for local checks.
 
-Note: This will impact Vite dev & build performances.
-You can also try [the experimental native React Compiler support in plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md#rust-react-compiler) by using `compiler: true` in the plugin options instead of using the Babel plugin.
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Signup state lives in memory. Refreshing or opening a protected step in a new tab starts a new flow. The theme preference is the sole browser storage entry.

@@ -31,12 +31,7 @@ export const register = async (req, res, next) => {
             });
         }
 
-        if (error.code === 11000 &&
-            (
-                error.keyPattern?.email ||
-                error.keyPattern?.username
-            )
-        ) {
+        if (error.code === 11000 && error.keyPattern?.email) {
             return res.status(409).json({
                 success: false,
                 message: "Unable to register this account"

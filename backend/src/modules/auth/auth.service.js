@@ -34,9 +34,6 @@ export const registerUser = async (data) => {
         const now = new Date();
         return new User({
             name: data.name,
-            givenName: data.givenName ?? null,
-            familyName: data.familyName ?? null,
-            username: data.username ?? null,
             email: data.email,
             emailVerified: true,
             emailVerifiedAt: verification.verifiedAt,

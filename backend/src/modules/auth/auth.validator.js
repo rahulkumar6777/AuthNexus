@@ -11,29 +11,6 @@ export const registerSchema = z.object({
         .min(2, "Name is too short")
         .max(100),
 
-    givenName: z.string()
-        .trim()
-        .min(1)
-        .max(50)
-        .optional(),
-
-    familyName: z.string()
-        .trim()
-        .min(1)
-        .max(50)
-        .optional(),
-
-    username: z.string()
-        .trim()
-        .toLowerCase()
-        .min(3)
-        .max(30)
-        .regex(
-            /^[a-z0-9_]+$/,
-            "Username can contain letters, numbers and underscores"
-        )
-        .optional(),
-
     email: signupEmailSchema,
 
     signupToken: z.string().regex(/^[A-Za-z0-9_-]{43}$/, "Invalid signup token"),
