@@ -1,4 +1,26 @@
-# Phase 7 security verification
+# Identra security verification
+
+## Phase 8 OpenID Connect
+
+The final runner reported **12 passes, zero failures and zero skipped cases**, counting 11 scenarios and their parent suite. It used the official Node.js 24.23.0 LTS Windows binary, isolated MongoDB 8.0.18 and Redis 8.12.1, synthetic accounts and clients, simulated SMTP and password screening, and Chromium against the production Identra frontend build.
+
+| Executed scenario | Result |
+| --- | --- |
+| Discovery and confidential client | Canonical issuer and public JWKS matched signed RS256 tokens. OIDC audience, nonce, authentication time and UserInfo subject were checked. Private claims were withheld from ID Tokens and restricted profile data was absent from UserInfo. |
+| Public client | SPA authorization completed with S256, no secret and its exact CORS origin. The client received no refresh token for this configuration. |
+| Code use and expiry | Rejected missing PKCE, wrong verifier, unregistered redirect and expired code. Two simultaneous exchanges produced one successful response. |
+| Refresh and revocation | Rotation produced a new token. Replaying the old token invalidated the family and its UserInfo access. RFC 7009 revocation invalidated an active access token. |
+| Consent and client lifecycle | Denied consent produced a protocol error. An anonymous silent request returned `login_required`. A disabled application could not exchange a previously issued code. |
+| Interactions | Exercised fresh-login and maximum-age checks, CSRF origin validation, browser-cookie binding and expiry. |
+| Multi-process persistence | A second provider process read the same MongoDB code and published the same public keys. Cross-process exchange returned one success. |
+| Dependencies and account regression | Redis outage produced `503`. Reconnection restored discovery. Signup, email verification, sign-in, password recovery and session invalidation passed with the provider mounted. |
+| Real relying parties | Chromium completed both the confidential Express demo and the public SPA demo with `openid-client`, including consent, signed ID Token validation and UserInfo retrieval. Checked public demo browser storage and reviewed desktop and mobile consent renders. |
+
+Frontend lint and build, backend and example syntax checks, and all three dependency audits passed. Earlier temporary phase runners were unavailable. The focused account regression above was recreated. The disposable Phase 8 suite ran with `node --test .phase8-verify.mjs` from `backend`, and the temporary runner and isolated services were removed afterward.
+
+The suite used a shared key file in two processes. A production key rollover, full replica-set failover, live Cloudinary, manual assistive-technology testing and OpenID conformance certification were outside the run. Node.js 26.12.1 ran earlier checks with a provider runtime warning. The final run used Node.js 24.23.0 LTS. [Integration guide](docs/INTEGRATION_GUIDE.md) · [Token lifecycle](docs/TOKEN_LIFECYCLE.md)
+
+## Phase 7 security verification
 
 The final runner reported **9 passes, 0 failures and 0 skipped cases**, counting eight scenarios and the parent suite. Node.js 26.12.1 ran against a disposable MongoDB 8.0.18 replica-set database and Redis 8.12.1. The fixture used synthetic Identra accounts, mocked SMTP, compromised-password screening and Cloudinary calls. Chromium exercised the production frontend through the real application backend.
 

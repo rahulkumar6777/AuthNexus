@@ -2,6 +2,14 @@
 
 ## Summary
 
+### Phase 8 OpenID Connect
+
+The final local suite ran on Node.js 24.23.0 LTS with MongoDB 8.0.18, Redis 8.12.1, synthetic accounts and isolated registered clients. Chromium completed Identra sign-in and consent for the independent confidential web and public SPA example applications. Both examples exchanged codes, verified ID Token signatures with the published JWKS and showed matching UserInfo claims. The [verification report](SECURITY_TEST_REPORT.md) records the exercised security boundaries and coverage limits.
+
+Source review covered conditional authorization-code consumption, refresh-token replay invalidation, live grant eligibility and the separation of provider persistence from Redis quotas. During browser verification, cross-origin browsing context isolation detached the SPA popup reference. Replacing opener-dependent completion with a state-scoped same-origin callback channel kept tokens in memory and allowed the browser example to complete. Local development discovery and JWKS also returned successfully from the configured canonical issuer.
+
+Production TLS ingress, operational key rotation, Redis and MongoDB failover, live provider-side branding delivery and OpenID conformance certification remain outside this verification. [Provider architecture](docs/OIDC_ARCHITECTURE.md)
+
 ### Redis API quota isolation
 
 The API previously used one Redis IP quota for every versioned request, so ordinary polling and media reads could exhaust the same budget as login or account changes. API admission now selects one independent workload quota. The existing endpoint-specific limits remain in place. The Express stores expose their independent namespaces so layered checks on the same request are distinguished.

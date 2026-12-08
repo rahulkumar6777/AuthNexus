@@ -277,13 +277,19 @@ The APIs return the existing `{ success, message, data }` envelope. IDs are serv
 
 Use a MongoDB replica set. Startup initializes the collections and their indexes. These include unique public IDs, a unique personal workspace per account, globally unique workspace slugs, tenant-scoped membership and project-slug keys, a partial unique owner membership per workspace, and TTL indexes for invitations, transfers and activity. Tenant activity contains allowlisted identifiers, event types, timestamps and applicable roles. Retention is 90 days by default. Database operators are privileged and can modify records. See [security controls and limits](SECURITY.md).
 
-Set `DEVELOPER_TERMS_VERSION` and `DEVELOPER_TERMS_URL` together to require versioned developer acceptance for onboarding and ordinary workspace changes. The URL must be HTTPS. Blank values disable the extra legal gate. Use `DEVELOPER_INVITE_HOURS` (1–336) and `DEVELOPER_AUDIT_DAYS` (30–365) to change retention defaults. Production hosting must serve the SPA for `/console/*` and `/invitation`, forward `/api/v1/*` to Identra and preserve the API's no-store policy. OAuth applications will use projects as their tenant container in a future phase.
+Set `DEVELOPER_TERMS_VERSION` and `DEVELOPER_TERMS_URL` together to require versioned developer acceptance for onboarding and ordinary workspace changes. The URL must be HTTPS. Blank values disable the extra legal gate. Use `DEVELOPER_INVITE_HOURS` (1–336) and `DEVELOPER_AUDIT_DAYS` (30–365) to change retention defaults. Production hosting must serve the SPA for `/console/*` and `/invitation`, forward `/api/v1/*` to Identra and preserve the API's no-store policy. Projects are the tenant containers for OAuth applications.
 
 ## OAuth application management
 
 Open an existing project in the Developer Console and select **Applications**. Register web, single-page, native and machine-to-machine clients with separate development and production Client IDs. Owners and admins manage lifecycle and confidential credentials. Developers can register clients and update configuration and branding.
 
-Set `OAUTH_CLIENT_SECRET_KEY_ID` and `OAUTH_CLIENT_SECRET_KEYS` in the backend to enable confidential client secret generation. Generate a dedicated 32-byte hex key and map it to the active key ID in the JSON keyring. Store it with the backend's other secrets. Set the Cloudinary credentials already used by profile pictures to enable application logos. Authorization, consent and token issuance belong to the future protocol engine. See the [client architecture and API contract](OAUTH_CLIENT_ARCHITECTURE.md).
+Set `OAUTH_CLIENT_SECRET_KEY_ID` and `OAUTH_CLIENT_SECRET_KEYS` in the backend to enable confidential client secret generation. Generate a dedicated 32-byte hex key and map it to the active key ID in the JSON keyring. Store it with the backend's other secrets. Set the Cloudinary credentials already used by profile pictures to enable application logos. See the [client architecture and API contract](OAUTH_CLIENT_ARCHITECTURE.md).
+
+## Sign in with Identra
+
+Enable the provider by running `npm run oidc:keys` inside `backend` and setting `OIDC_KEYS_FILE=.oidc-keys.json`. Set `OIDC_ISSUER_URL` to the same canonical origin as `FRONTEND_URL`. The developer proxy forwards protocol endpoints to the backend. Discovery is available at `/.well-known/openid-configuration`.
+
+Register a web, SPA or native client in the Developer Console and use Authorization Code with PKCE S256. The provider uses Identra login and consent, issues RS256 ID tokens, relays authorized UserInfo and supports token revocation and eligible refresh rotation. See the [integration guide](docs/INTEGRATION_GUIDE.md), [provider architecture](docs/OIDC_ARCHITECTURE.md), [token lifecycle](docs/TOKEN_LIFECYCLE.md), [signing keys](docs/SIGNING_KEY_MANAGEMENT.md) and [persistence](docs/PROVIDER_PERSISTENCE.md).
 
 ## Planned Features
 
@@ -304,8 +310,8 @@ Set `OAUTH_CLIENT_SECRET_KEY_ID` and `OAUTH_CLIENT_SECRET_KEYS` in the backend t
 - [x] Password reset and Account Center
 - [x] Developer Console, organizations and projects
 - [x] Application registration and client management
-- [ ] OAuth and OIDC integration
-- [ ] MongoDB persistence for OIDC data
+- [x] OAuth Authorization Code and OIDC integration
+- [x] MongoDB persistence for OIDC data
 - [ ] Consent pages
 - [ ] Security testing and production deployment
 

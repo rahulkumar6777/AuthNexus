@@ -78,6 +78,16 @@ The authenticated account and the requested organization cross separate trust bo
 | Stale managed client | Internal uncached eligibility lookup checks application and both parents. | Future protocol handlers must account for provider caching and check again before using a grant or issuing credentials. |
 | Branding abuse | Bounded decoding, authenticated upload and retrieval, separate Cloudinary asset namespace and retryable cleanup | Real provider availability, retention, image-decoder updates and operational queue capacity need review. |
 
-## Future OAuth and OIDC scope
+## OAuth and OpenID Connect execution
+
+| Threat | Current controls | Residual boundary |
+| --- | --- | --- |
+| Callback substitution and code replay | Provider redirect validation, mandatory S256, client binding and conditional MongoDB consume | Relying parties own their state, nonce, session protection and callback security. |
+| Session or consent substitution | Signed path-bound interaction cookies, server-validated request, central session lookup, CSRF and one-time completion | Start a new interaction after account changes or interrupted submissions. |
+| Stale or over-scoped grants | Client configuration versions, parent epochs, account eligibility and session version checks, and provider scope filters | Existing signed ID Tokens remain verifiable until expiry. Independent resource-server authorization remains future work. |
+| Secret leakage | Separate key file, HMAC-derived record lookup keys, encrypted state, opaque tokens and log minimization | Protect signing and state keys, MongoDB backups and operational debugging. |
+| Dependency failure | Shared fail-closed Redis admission and MongoDB authorization reads | After a partial failure a valid code can be spent without a token response. Plan recovery and failover monitoring. |
+
+## Further protocol scope
 
 When those endpoints exist, verify exact redirect-URI matching, Authorization Code with PKCE, issuer and audience validation, nonce, signing key rotation, client authentication, token replay defenses, and session revocation against the protocol requirements. [RFC 9700](https://www.rfc-editor.org/rfc/rfc9700.html) · [OpenID Connect Core](https://openid.net/specs/openid-connect-core-1_0.html)

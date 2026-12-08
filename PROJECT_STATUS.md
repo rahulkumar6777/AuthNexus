@@ -52,7 +52,7 @@ Run tests before completing changes. Record the results in this status file or t
 
 ## Remaining roadmap
 
-MFA and passkeys, application registration, OAuth and OpenID Connect remain future phases.
+MFA, passkeys, connected-app management and advanced SSO remain future phases.
 
 ## Phase 6
 
@@ -66,6 +66,12 @@ MFA and passkeys, application registration, OAuth and OpenID Connect remain futu
 
 - Projects now contain OAuth applications with development or production Client IDs. Web, single-page, native and machine-to-machine types use a server-derived compatibility policy. The Console supports application setup, scopes and redirects, private branding logos, credential management, lifecycle and activity.
 - Confidential clients use one active, encrypted secret at a time. Credential replacement and revocation occur in the same MongoDB transaction as application updates and audits. Configuration reads follow the authoritative MongoDB state. Shared Redis quotas protect management requests and no client configuration or credentials are cached in Redis.
-- `resolveClientConfiguration` prepares provider metadata in-process and checks the application, both parents and current credentials. Before protocol execution, Phase 8 must implement provider-side eligibility, grant revocation, scope and consent enforcement, and safe treatment of the provider's client cache.
+- `resolveClientConfiguration` prepares provider metadata in-process and checks the application, both parents and current credentials. Phase 8 uses this boundary for protocol execution.
 - Configure the dedicated OAuth client secret keyring and Cloudinary credentials before using those features live. Existing local Docker Redis publishes port 6379 on all host interfaces. The verification service bound only to loopback. Restrict the deployment's port mapping or network access before exposing the host.
 - The [OAuth client architecture](OAUTH_CLIENT_ARCHITECTURE.md) holds API contracts, credential and lifecycle policies and production requirements. The [security audit](SECURITY_AUDIT.md) holds the actual verification results.
+
+## Phase 8
+
+- oidc-provider now serves discovery, Authorization Code with mandatory S256 PKCE, UserInfo, JWKS, revocation and approved refresh rotation. Registered web, SPA and native clients use current Developer Console configuration. Identra browser accounts and consent are connected through provider interactions.
+- MongoDB owns encrypted provider state. Redis owns request budgets. Signer, cookie and persistence keys come from a persistent protected file. Consent and token use recheck application status, project and workspace lifecycle, and the user account and session generation.
+- Independent confidential web and public SPA examples validate ID Tokens and retrieve UserInfo. Local examples and configuration are in the [integration guide](docs/INTEGRATION_GUIDE.md). Machine-to-machine token issuance, introspection, RP-Initiated Logout, connected-app management, pairwise subjects, and assisted production signing-key operations remain follow-up work.

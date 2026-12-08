@@ -1,5 +1,7 @@
 # OAuth application management
 
+See the [Phase 8 provider architecture](docs/OIDC_ARCHITECTURE.md) for current protocol execution and token eligibility. This document records the application-management and client credential design introduced in Phase 7.
+
 Phase 7 registers clients inside projects and prepares metadata for the OAuth engine. Open the Developer Console, select a workspace and project, and open **Applications**. The existing Identra session, organization role, CSRF controls and recent-authentication checks protect management operations.
 
 ## Application and client metadata

@@ -26,4 +26,10 @@ Keep Cloudinary credentials on the backend. The owner-only avatar route obtains 
 
 Use a dedicated encryption keyring for OAuth client secrets. Keep keys separate from MongoDB backups and rotate client credentials before removing an older key. Exclude issuance and rotation request and response bodies, credentials, signed media URLs and cookies from proxy and application telemetry. Treat the future internal configuration resolver's output as credential material.
 
-Validate current tenant membership and application ownership for management operations. OAuth clients become ineligible on app disable/archive, parent archive or missing/expired confidential credentials. Review execution-time checks, provider cache behavior, token revocation and native ownership verification before activating the future provider. [Client architecture](OAUTH_CLIENT_ARCHITECTURE.md)
+Validate current tenant membership and application ownership for management operations. OAuth clients become ineligible on app disable/archive, parent archive or missing/expired confidential credentials. Review native callback ownership and application abuse controls before public distribution. [Client architecture](OAUTH_CLIENT_ARCHITECTURE.md)
+
+## OpenID Connect provider
+
+Route protocol endpoints only through the configured canonical HTTPS origin. Protect provider key files, central session cookies, OAuth codes, tokens and credentials from access logs, tracing and browser storage. A provider process consumes codes and refresh tokens with conditional MongoDB writes. Client secret rotation, client configuration changes and parent archival invalidate earlier token families at the authoritative read boundary.
+
+Public deployment still requires validated TLS ingress, stable and protected key distribution, Redis network isolation and persistence, MongoDB recovery procedures, and a relying-party conformance review. Route protocol errors without management API wrappers. Keep authorization for non-Identra resource servers disabled until an explicit resource and audience policy exists. [Provider security architecture](docs/OIDC_ARCHITECTURE.md) · [Key management](docs/SIGNING_KEY_MANAGEMENT.md) · [Provider persistence](docs/PROVIDER_PERSISTENCE.md)
