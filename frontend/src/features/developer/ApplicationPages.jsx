@@ -100,8 +100,23 @@ function CopyValue({ value, label }) {
 }
 
 function ApplicationOverview({ app }) {
+    const [discovery, setDiscovery] = useState(null);
+    useEffect(() => {
+        const controller = new AbortController();
+        fetch("/.well-known/openid-configuration", { signal: controller.signal }).then(async response => {
+            const data = response.ok ? await response.json() : null;
+            if (!controller.signal.aborted) setDiscovery(data);
+        }).catch(() => {});
+        return () => controller.abort();
+    }, []);
+    const endpoints = discovery ? [
+        ["Issuer", discovery.issuer], ["Discovery", discovery.issuer + "/.well-known/openid-configuration"],
+        ["Authorization endpoint", discovery.authorization_endpoint], ["Token endpoint", discovery.token_endpoint],
+        ["UserInfo endpoint", discovery.userinfo_endpoint], ["JWKS endpoint", discovery.jwks_uri]
+    ] : [];
     return <>
-        <p className="console-banner">OAuth authorization and token issuance will be available in a later phase.</p>
+        {app.applicationType === "machine" && <p className="console-banner">Machine-to-machine token issuance awaits resource-server permissions.</p>}
+        {discovery && app.applicationType !== "machine" && <p className="console-banner">Use Authorization Code with PKCE S256 and a registered callback.</p>}
         <dl className="console-metrics">
             <div><dt>Type</dt><dd>{types[app.applicationType][0]}</dd></div>
             <div><dt>Environment</dt><dd>{capitalize(app.environment)}</dd></div>
@@ -113,6 +128,11 @@ function ApplicationOverview({ app }) {
             <ul className="application-values">{app.redirectUris.map(uri => <li key={uri}><code>{uri}</code></li>)}</ul></section>}
         {app.allowedScopes.length > 0 && <section className="console-section"><header><h2>Allowed scopes</h2></header>
             <p><code>{app.allowedScopes.join(" ")}</code></p></section>}
+        {endpoints.length > 0 && <section className="console-section"><header><h2>OpenID Connect endpoints</h2></header>
+            <dl className="application-values">{endpoints.filter(([, value]) => typeof value === "string").map(([label, value]) =>
+                <div key={label}><dt>{label}</dt><dd><CopyValue value={value} label={label} /></dd></div>
+            )}</dl>
+        </section>}
     </>;
 }
 

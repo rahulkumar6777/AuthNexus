@@ -6,6 +6,7 @@
   "scripts": {
     "avatars:migrate": "node ./src/modules/account/account-avatar-migrate.js",
     "mail:check": "node ./src/modules/mail/mail.check.js",
+    "oidc:keys": "node ./src/modules/oidc/oidc-keys.js",
     "dev": "nodemon ./src/server.js",
     "start": "node ./src/server.js"
   },

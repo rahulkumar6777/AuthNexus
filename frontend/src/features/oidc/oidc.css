@@ -1,0 +1,16 @@
+.oidc-interaction {
+    display: grid;
+    gap: 16px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.oidc-interaction .step-header { margin: 0; }
+.oidc-logo { object-fit: cover; border-radius: 8px; margin-bottom: 10px; }
+.oidc-account { display: grid; gap: 2px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
+.oidc-account span, .oidc-scopes span { font-size: .86rem; color: var(--muted); }
+.oidc-scopes { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.oidc-scopes li { display: grid; gap: 2px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.oidc-actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; align-items: center; gap: 10px; }
+.oidc-links { display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--muted); font-size: .82rem; }
+.oidc-links a { text-decoration: underline; }

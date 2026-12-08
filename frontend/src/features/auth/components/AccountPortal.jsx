@@ -7,12 +7,16 @@ import { sessionApi } from "../services/sessionApi.js";
 import AccountCenter from "../../account/AccountCenter.jsx";
 import LoginStep from "./LoginStep.jsx";
 import { getInvitation } from "../../developer/invitation-state.js";
+import { oidcContinuation } from "../../oidc/oidc-continuation.js";
 
 const cookieOperation = task => navigator.locks ? navigator.locks.request("identra-session", task) : task();
 
 export default function AccountPortal() {
-    const { pathname, state } = useLocation();
-    const signInDestination = getInvitation() ? "/invitation" : state?.fromConsole ? "/console" : "/account";
+    const { pathname, search, state } = useLocation();
+    const oidc = oidcContinuation(search);
+    const freshOidc = oidc?.fresh === true;
+    const signInDestination = oidc ? `/oidc/interaction/${oidc.uid}` :
+        getInvitation() ? "/invitation" : state?.fromConsole ? "/console" : "/account";
     const inAccount = pathname === "/account" || pathname.startsWith("/account/");
     const navigate = useNavigate();
     const [auth, setAuth] = useState(null);
@@ -45,7 +49,7 @@ export default function AccountPortal() {
             setAuth(current);
             setSessions(active);
             setCheckError("");
-            if (!inAccount) navigate(signInDestination, { replace: true });
+            if (!inAccount && !freshOidc) navigate(signInDestination, { replace: true });
         } catch (failure) {
             if (controller.signal.aborted) return;
             setAuth(null);
@@ -62,7 +66,7 @@ export default function AccountPortal() {
         } finally {
             if (!controller.signal.aborted) setChecking(false);
         }
-    }, [navigate, inAccount, signInDestination]);
+    }, [navigate, inAccount, signInDestination, freshOidc]);
 
     useEffect(() => {
         reloadLegal();
@@ -195,7 +199,8 @@ export default function AccountPortal() {
                             error={error} onChange={change} perform={perform} showLegal={showLegal} />
                             : <div className="form-stack"><ErrorMessage message={checkError || "Your session is unavailable."} />
                                 <button type="button" className="secondary-button" onClick={() => refresh({ hide: true })}>Try again</button></div>
-                    ) : <LoginStep onSubmit={login} pending={busy} error={error} expired={expired} />
+                    ) : <LoginStep onSubmit={login} pending={busy} error={error} expired={expired}
+                        signupPath={oidc ? `/signup?oidc=${oidc.uid}` : "/signup"} />
             )}
         </AuthLayout>
     );

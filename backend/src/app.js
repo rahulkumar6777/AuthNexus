@@ -6,6 +6,7 @@ import { enforceIngress, isTrustedProxy, sessionConfig } from "./config/session.
 import routes from "./routes/index.js";
 import { notFound, errorHandler } from "./middleware/error.middleware.js";
 import { apiRateLimit } from "./middleware/api-rate-limit.js";
+import { oidcHttp } from "./modules/oidc/oidc-http.js";
 
 
 const app = express();
@@ -22,13 +23,14 @@ app.use(["/api/v1/auth", "/api/v1/account", "/api/v1/developer", "/api/v1/organi
     next();
 });
 app.use(enforceIngress);
+app.use(cookieParser());
+app.use(oidcHttp());
 app.use("/api/v1", cors({
     origin: sessionConfig.origin,
     credentials: true
 }));
 app.use("/api/v1", apiRateLimit);
 app.use("/api/v1", express.json({ limit: "100kb" }));
-app.use("/api/v1", cookieParser());
 app.use("/api/v1", routes);
 
 app.use(notFound);

@@ -19,6 +19,7 @@ const userSchema = new mongoose.Schema(
             minlength: 2,
             maxlength: 100
         },
+        oidcSubject: { type: String, select: false },
 
         givenName: { type: String, trim: true, maxlength: 50 },
         familyName: { type: String, trim: true, maxlength: 50 },
@@ -239,6 +240,7 @@ const userSchema = new mongoose.Schema(
 );
 
 userSchema.index({ status: 1, createdAt: -1 });
+userSchema.index({ oidcSubject: 1 }, { unique: true, partialFilterExpression: { oidcSubject: { $type: "string" } } });
 userSchema.index({ username: 1 }, { unique: true, partialFilterExpression: { username: { $type: "string" } } });
 
 const User = mongoose.model("User", userSchema);

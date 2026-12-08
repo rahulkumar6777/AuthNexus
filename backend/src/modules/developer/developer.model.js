@@ -18,6 +18,7 @@ const organization = new Schema({
     description: { type: String, default: "" },
     status: lifecycle,
     archivedAt: Date,
+    oauthEpoch: { type: Number, default: 0 },
     revision: { type: Number, default: 0 }
 }, { ...settings, timestamps: true });
 organization.index({ personalFor: 1 }, { unique: true, partialFilterExpression: { personalFor: { $type: "string" } } });
@@ -66,7 +67,8 @@ const project = new Schema({
     description: { type: String, default: "" },
     createdBy: { ...required, immutable: true },
     status: lifecycle,
-    archivedAt: Date
+    archivedAt: Date,
+    oauthEpoch: { type: Number, default: 0 }
 }, { ...settings, timestamps: true });
 project.index({ organizationId: 1, slug: 1 }, { unique: true });
 project.index({ organizationId: 1, projectId: 1 });

@@ -1,4 +1,5 @@
 import User from "../users/user.model.js";
+import OidcRecord from "../oidc/oidc.model.js";
 import { serializeUser } from "../users/user.serializer.js";
 import { authTransaction, invalidateAccountSessions, lockSessionAccount } from "../sessions/session.service.js";
 import AuthSession from "../sessions/session.model.js";
@@ -116,6 +117,8 @@ export async function confirmAccountDeletion(auth, token) {
         await AuthSession.deleteMany({ userId: user.userId }, { session });
         await AccountChallenge.deleteMany({ userId: user.userId }, { session });
         await deleteAccountAvatar(user.userId, session);
+        const identity = await User.findOne({ userId: user.userId }).select("+oidcSubject").session(session);
+        if (identity?.oidcSubject) await OidcRecord.deleteMany({ accountId: identity.oidcSubject }, { session });
         await SecurityEvent.deleteMany({ userId: user.userId }, { session });
         await Verification.deleteOne({ _id: user.email, purpose: "signup" }, { session });
         await User.deleteOne({ userId: user.userId }, { session });

@@ -1,0 +1,9 @@
+# Signing key management
+
+From `backend`, run `npm run oidc:keys` for a development key file. The command uses RSA-3072 and independent random secrets for MongoDB state protection and cookie signatures. It refuses to overwrite an existing file. Set `OIDC_KEYS_FILE=.oidc-keys.json` locally. The default filename is Git-ignored. In production, mount a protected file outside the checkout, restrict filesystem ACLs and use the exact same contents on all provider instances. Filesystems that support POSIX modes create development keys with mode 0600. Windows deployments should enforce the equivalent ACLs on their mount.
+
+The file contains `activeKid`, `cookieKey`, `stateKey` and a `keys` array of RSA JWKs. Normal startup only reads this file. The public JWKS exposes verification components. Keep backups encrypted and separate from MongoDB backups, because the state key also protects persisted protocol payloads.
+
+For routine signing-key rotation, generate a new JWK offline, add it to the existing key list, keep the current cookie and state keys, and coordinate the activation of the new `activeKid`. Keep the previous JWK available during the overlap, at least until affected ID tokens and relying-party JWKS caches expire. The installed provider accepts private RSA JWKs in this interface and projects their public components into JWKS. Protect retired private JWKs during the overlap. Verify the new signer and published keys in staging with real relying parties.
+
+If a signing key is compromised, remove it and coordinate relying-party cache refresh and reauthentication. Rotating the state or cookie key on its own breaks existing stored protocol state or browser cookies. A deliberate state-key incident recovery needs coordinated grant and session invalidation. A KMS or HSM-backed signing integration and managed rotation workflow remain production operations work.

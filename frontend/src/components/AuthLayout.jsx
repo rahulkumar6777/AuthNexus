@@ -50,7 +50,7 @@ const subscribeAppearance = listener => {
     return () => preference.removeEventListener("change", listener);
 };
 
-export default function AuthLayout({ step, legal, reloadLegal, children, variant = "signup", appearance }) {
+export default function AuthLayout({ step, legal, reloadLegal, children, variant = "signup", appearance, brandDescription }) {
     const [mode, setMode] = useState(() => {
         try {
             const saved = localStorage.getItem("identra-theme");
@@ -98,7 +98,7 @@ export default function AuthLayout({ step, legal, reloadLegal, children, variant
                     <div className="brand-copy">
                         <div className="brand-rule" />
                         <p className="brand-title">Your identity.<br />In your hands.</p>
-                        <p className="brand-description">{variant === "signup" ? "Set up your account and choose which profile details to share." : "Sign in to review your account and manage your active sessions."}</p>
+                        <p className="brand-description">{brandDescription ?? (variant === "signup" ? "Set up your account and choose which profile details to share." : "Sign in to review your account and manage your active sessions.")}</p>
                     </div>
                 </aside>
 

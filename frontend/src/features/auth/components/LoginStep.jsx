@@ -2,7 +2,7 @@ import { Link } from "react-router";
 import { useForm } from "react-hook-form";
 import { Field, PasswordField, PrimaryButton, ErrorMessage } from "../../../components/FormControls.jsx";
 
-export default function LoginStep({ onSubmit, pending, error, expired }) {
+export default function LoginStep({ onSubmit, pending, error, expired, signupPath = "/signup" }) {
     const { register, handleSubmit, formState: { errors } } = useForm({
         mode: "onTouched",
         defaultValues: { email: "", password: "", rememberMe: false }
@@ -33,7 +33,7 @@ export default function LoginStep({ onSubmit, pending, error, expired }) {
                 <PrimaryButton pending={pending}>{pending ? "Signing in…" : "Sign in"}</PrimaryButton>
             </form>
             <p className="legal-note"><Link className="inline-link" to="/forgot-password">Forgot password?</Link></p>
-            <p className="legal-note">New to Identra? <Link className="inline-link" to="/signup">Create an account</Link></p>
+            <p className="legal-note">New to Identra? <Link className="inline-link" to={signupPath}>Create an account</Link></p>
         </>
     );
 }

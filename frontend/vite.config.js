@@ -5,7 +5,9 @@ import { defineConfig, loadEnv } from "vite";
 
 export default defineConfig(({ mode }) => {
     const { IDENTRA_API_TARGET = "http://127.0.0.1:4000" } = loadEnv(mode, cwd(), "IDENTRA_");
-    const proxy = { "/api/v1": { target: IDENTRA_API_TARGET } };
+    const proxy = Object.fromEntries([
+        "/api/v1", "/oauth", "/.well-known", "^/oidc/interaction/[^/]+/(?:details|submit|logo)$"
+    ].map(path => [path, { target: IDENTRA_API_TARGET }]));
 
     return {
         plugins: [react(), tailwindcss()],

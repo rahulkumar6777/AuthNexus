@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { Navigate, useLocation, useNavigate } from "react-router";
+import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import AuthLayout from "./components/AuthLayout.jsx";
@@ -13,6 +13,8 @@ import InvitationPage from "./features/developer/InvitationPage.jsx";
 import { getInvitation } from "./features/developer/invitation-state.js";
 import { signupApi } from "./features/auth/services/signupApi.js";
 import { emailSchema, emptyProfile, profileSchema } from "./features/auth/validators/signup.js";
+import OidcInteraction from "./features/oidc/OidcInteraction.jsx";
+import { oidcContinuation } from "./features/oidc/oidc-continuation.js";
 
 const signupPath = "/signup";
 const verifyPath = "/signup/verify";
@@ -25,6 +27,9 @@ export default function App() {
     const { pathname } = useLocation();
     if (pathname === "/forgot-password") return <PasswordRecovery />;
     if (pathname === "/invitation") return <InvitationPage />;
+    if (pathname.startsWith("/oidc/interaction/")) {
+        return <Routes><Route path="/oidc/interaction/:uid" element={<OidcInteraction />} /></Routes>;
+    }
     if (pathname === "/console" || pathname.startsWith("/console/")) {
         return <Suspense fallback={<p role="status" className="account-status">Loading Developer Console…</p>}><DeveloperConsole /></Suspense>;
     }
@@ -33,8 +38,9 @@ export default function App() {
 }
 
 function Signup() {
-    const { pathname } = useLocation();
+    const { pathname, search } = useLocation();
     const navigate = useNavigate();
+    const oidc = useRef(oidcContinuation(search));
     const [challenge, setChallenge] = useState(null);
     const [proof, setProof] = useState(null);
     const [complete, setComplete] = useState("");
@@ -233,7 +239,8 @@ function Signup() {
                             changeEmail={changeEmail} onSubmit={register} pending={Boolean(pending)} error={error} retryLabel={retryLabel} />
                     )}
                     {step === 3 && <SuccessStep email={complete} done={() => {
-                        if (getInvitation()) navigate("/login", { replace: true });
+                        if (oidc.current) navigate(`/login?oidc=${oidc.current.uid}&fresh=1`, { replace: true });
+                        else if (getInvitation()) navigate("/login", { replace: true });
                         else setComplete("");
                     }} />}
                 </div>

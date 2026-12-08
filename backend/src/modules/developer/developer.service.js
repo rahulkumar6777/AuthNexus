@@ -122,6 +122,7 @@ export const workspaceLifecycle = (auth, id, archive) => writeTenant(auth, id, "
 
     organization.status = next;
     organization.archivedAt = archive ? new Date() : null;
+    if (archive) organization.oauthEpoch = (organization.oauthEpoch ?? 0) + 1;
     await organization.save({ session });
     if (archive) {
         await Invitation.deleteMany({ organizationId: id }, { session });
@@ -283,6 +284,7 @@ export const projectLifecycle = (auth, organizationId, projectId, archive) =>
         if (project.status !== next) {
             project.status = next;
             project.archivedAt = archive ? new Date() : null;
+            if (archive) project.oauthEpoch = (project.oauthEpoch ?? 0) + 1;
             await project.save({ session });
             await writeAudit(context, archive ? "project_archived" : "project_restored", "project", projectId);
         }
