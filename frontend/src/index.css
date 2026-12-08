@@ -174,9 +174,32 @@ button, input, select { font: inherit; }
 .verified-email span { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 650; color: var(--ink); font-size: 14px; }
 .verified-email small { display: block; font-size: 11px; color: var(--muted); font-weight: 500; }
 .profile-form { gap: 13px; }
-.disclosure { display: flex; align-items: center; justify-content: space-between; width: 100%; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 11px 0; color: var(--accent); font-size: 13px; font-weight: 650; }
-.disclosure[aria-expanded="true"] svg { transform: rotate(180deg); }
+.profile-details { min-width: 0; margin: 5px 0; padding: 10px 0 14px; border-bottom: 1px solid var(--line); }
+.profile-details legend { display: flex; align-items: baseline; gap: 8px; font-size: 15px; font-weight: 650; }
+.profile-details legend span { color: var(--muted); font-size: 12px; font-weight: 500; }
 .optional-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+.profile-select { position: relative; min-width: 0; }
+.profile-select input { padding-right: 42px; text-overflow: ellipsis; }
+.profile-select input[readonly] { cursor: pointer; }
+.profile-select-trigger { position: absolute; inset: 5px 4px 5px auto; width: 36px; display: grid; place-items: center; color: var(--muted); border-radius: 6px; }
+.profile-select-trigger:hover { background: var(--subtle); color: var(--ink); }
+.profile-select[data-open="true"] .profile-select-trigger svg { transform: rotate(180deg); }
+.profile-select-menu {
+    position: absolute; z-index: 5; top: calc(100% + 6px); inset-inline: 0;
+    max-height: 228px; overflow-y: auto; overscroll-behavior: contain;
+    padding: 5px; border: 1px solid var(--line); border-radius: 9px;
+    background: var(--surface); box-shadow: 0 8px 24px #10181026;
+}
+.profile-select[data-above="true"] .profile-select-menu { top: auto; bottom: calc(100% + 6px); }
+.profile-select-menu li {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    min-height: 39px; padding: 7px 9px; border-radius: 5px; cursor: pointer; font-size: 13px;
+}
+.profile-select-menu li span { overflow-wrap: anywhere; }
+.profile-select-menu li svg { flex: none; color: var(--accent); }
+.profile-select-menu li:hover, .profile-select-menu li[data-active="true"] { background: var(--subtle); }
+.profile-select-menu li[aria-selected="true"] { color: var(--accent); font-weight: 650; }
+.profile-select-menu p { padding: 8px 9px; color: var(--muted); font-size: 13px; }
 .consents { display: grid; gap: 8px; }
 .consents button { justify-self: start; }
 .consents label { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; }
@@ -212,11 +235,13 @@ button, input, select { font: inherit; }
     .footer { border-top: 1px solid var(--line); min-height: 55px; }
 }
 
+@media (max-width: 480px) {
+    .optional-fields { grid-template-columns: 1fr; }
+}
 @media (max-width: 375px) {
     .auth-shell { padding-inline: 18px; }
     .main-panel { padding-top: 32px; }
     .steps, .steps li { gap: 5px; }
-    .optional-fields { grid-template-columns: 1fr; }
     .otp-slots { gap: 6px; }
 }
 @media (prefers-reduced-motion: reduce) {
