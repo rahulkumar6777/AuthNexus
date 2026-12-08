@@ -4,6 +4,7 @@ import { register, getLegalVersions } from "./auth.controller.js";
 import { registerSchema } from "./auth.validator.js";
 import { validate } from "../../middleware/validate.middleware.js";
 import verificationRoutes from "../verification/verification.routes.js";
+import loginRoutes from "./login.routes.js";
 
 const router = Router();
 
@@ -21,6 +22,7 @@ const registerLimiter = rateLimit({
 router.get("/legal", getLegalVersions);
 router.use("/signup", verificationRoutes);
 router.post("/register", registerLimiter, validate(registerSchema), register);
+router.use(loginRoutes);
 
 
 export default router;

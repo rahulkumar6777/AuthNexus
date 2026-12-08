@@ -1,31 +1,18 @@
 import User from "../users/user.model.js";
 import { serializeUser } from "../users/user.serializer.js";
 import { hashPassword } from "../../utils/password.js";
+import { runPasswordWork } from "../../utils/password-work.js";
 import { legalConfig } from "../../config/legal.js";
 import { consumeSignupToken, hasSignupToken } from "../verification/verification.service.js";
 import { sendMail } from "../mail/mail.service.js";
 import { welcomeTemplate } from "../mail/templates/welcome.template.js";
 
-const maxActivePasswordHashes = 2;
-let activePasswordHashes = 0;
-
-export const registerUser = async (data) => {
+export const registerUser = async (data, signal) => {
 
     if (!await hasSignupToken(data.email, data.signupToken)) return null;
 
-    if (activePasswordHashes >= maxActivePasswordHashes) {
-        const error = new Error("Registration is busy");
-        error.code = "REGISTRATION_BUSY";
-        throw error;
-    }
-
-    let passwordHash;
-    activePasswordHashes += 1;
-    try {
-        passwordHash = await hashPassword(data.password);
-    } finally {
-        activePasswordHashes -= 1;
-    }
+    const passwordHash = await runPasswordWork(() => hashPassword(data.password), signal);
+    if (signal?.aborted) return null;
 
     const user = await User.db.transaction(async session => {
         const verification = await consumeSignupToken(data.email, data.signupToken, session);

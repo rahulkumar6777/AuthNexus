@@ -3,14 +3,17 @@ import helmet from "helmet";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import rateLimit from "express-rate-limit";
-import { env } from "./lib/env.js";
+import { enforceIngress, isTrustedProxy, sessionConfig } from "./config/session.js";
 import routes from "./routes/index.js";
 import { notFound, errorHandler } from "./middleware/error.middleware.js";
 
 
 const app = express();
 app.disable("x-powered-by");
-app.use(helmet());
+app.set("trust proxy", (address, hop) => hop === 0 && isTrustedProxy(address));
+app.use(helmet({ strictTransportSecurity: sessionConfig.production ? {
+    maxAge: 31536000, includeSubDomains: false
+} : false }));
 
 
 const apiLimiter = rateLimit({
@@ -31,8 +34,9 @@ app.use("/api/v1/auth", (req, res, next) => {
     res.set("Cache-Control", "no-store");
     next();
 });
+app.use(enforceIngress);
 app.use("/api/v1", cors({
-    origin: env.FRONTEND_URL,
+    origin: sessionConfig.origin,
     credentials: true
 }));
 app.use("/api/v1", apiLimiter);

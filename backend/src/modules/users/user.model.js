@@ -148,6 +148,12 @@ const userSchema = new mongoose.Schema(
             select: false
         },
 
+        authRevision: {
+            type: Number,
+            default: 0,
+            select: false
+        },
+
         mfaEnabled: {
             type: Boolean,
             default: false
@@ -215,6 +221,7 @@ const userSchema = new mongoose.Schema(
                 delete ret.lastFailedLoginAt;
                 delete ret.lockUntil;
                 delete ret.sessionVersion;
+                delete ret.authRevision;
 
                 return ret;
             }

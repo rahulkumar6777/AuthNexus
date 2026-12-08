@@ -3,10 +3,15 @@ import { env } from "../lib/env.js";
 import User from "../modules/users/user.model.js";
 import Verification from "../modules/verification/verification.model.js";
 import VerificationRateLimit from "../modules/verification/verification-rate-limit.model.js";
+import AuthSession from "../modules/sessions/session.model.js";
+import LoginThrottle from "../modules/auth/login-throttle.model.js";
+import SecurityEvent from "../modules/security/security-event.model.js";
 
 export const connectDatabase = async () => {
     await mongoose.connect(env.MONGODB_URI, {
         serverSelectionTimeoutMS: 5000,
+        waitQueueTimeoutMS: 3000,
+        socketTimeoutMS: 8000,
         minPoolSize: 5,
         maxPoolSize: 20,
 
@@ -21,7 +26,10 @@ export const connectDatabase = async () => {
     await Promise.all([
         User.createIndexes(),
         Verification.createIndexes(),
-        VerificationRateLimit.createIndexes()
+        VerificationRateLimit.createIndexes(),
+        AuthSession.createIndexes(),
+        LoginThrottle.createIndexes(),
+        SecurityEvent.createIndexes()
     ]);
 
     console.log("[DATABASE] MongoDB connected");

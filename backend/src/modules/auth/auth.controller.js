@@ -3,12 +3,15 @@ import { legalConfig } from "../../config/legal.js";
 
 
 export const register = async (req, res, next) => {
+    const controller = new AbortController();
+    res.once("close", () => controller.abort());
     try {
 
 
         const user = await registerUser(
-            req.validatedBody
+            req.validatedBody, controller.signal
         );
+        if (controller.signal.aborted) return;
         if (!user) {
             return res.status(400).json({
                 success: false,

@@ -10,6 +10,18 @@ export const errorHandler = (err, req, res, next) => {
         return next(err);
     }
 
+    if (err.code === "SESSION_EXPIRED") {
+        return res.status(401).json({ success: false, message: "Sign in required" });
+    }
+
+    if (err.code === "REGISTRATION_BUSY" || [
+        "MongoServerSelectionError", "MongooseServerSelectionError", "MongoOperationTimeoutError",
+        "MongoNetworkError", "MongoNetworkTimeoutError", "MongoNotConnectedError", "MongoWaitQueueTimeoutError"
+    ].includes(err.name)) {
+        return res.set("Retry-After", "1")
+            .status(503).json({ success: false, message: "Service temporarily unavailable" });
+    }
+
     let status = 500;
 
     if (Number.isInteger(err.status) && err.status >= 400 && err.status < 500) {
