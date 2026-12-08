@@ -39,6 +39,7 @@ export const registerSchema = z.object({
     signupToken: z.string().regex(/^[A-Za-z0-9_-]{43}$/, "Invalid signup token"),
 
     password: z.string()
+        .refine(value => value.isWellFormed(), "Password must contain valid Unicode")
         .refine(
             value => Array.from(value).length >= 15,
             "Password must contain at least 15 characters"

@@ -20,10 +20,7 @@ const registerLimiter = rateLimit({
 
 router.get("/legal", getLegalVersions);
 router.use("/signup", verificationRoutes);
-router.post("/register", (req, res, next) => {
-    res.set("Cache-Control", "no-store");
-    next();
-}, registerLimiter, validate(registerSchema), register);
+router.post("/register", registerLimiter, validate(registerSchema), register);
 
 
 export default router;

@@ -35,11 +35,6 @@ const limitByIp = (scope, limit) => async (req, res, next) => {
     return next();
 };
 
-router.use((req, res, next) => {
-    res.set("Cache-Control", "no-store");
-    next();
-});
-
 const sendLimiter = limitByIp("send", 20);
 router.post("/send-otp", sendLimiter, validate(sendOtpSchema), sendOtp);
 router.post("/resend-otp", sendLimiter, validate(sendOtpSchema), sendOtp);

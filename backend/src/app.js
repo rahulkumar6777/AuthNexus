@@ -27,6 +27,10 @@ const apiLimiter = rateLimit({
 
 
 // Management API middleware
+app.use("/api/v1/auth", (req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    next();
+});
 app.use("/api/v1", cors({
     origin: env.FRONTEND_URL,
     credentials: true

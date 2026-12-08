@@ -6,11 +6,27 @@ import { consumeSignupToken, hasSignupToken } from "../verification/verification
 import { sendMail } from "../mail/mail.service.js";
 import { welcomeTemplate } from "../mail/templates/welcome.template.js";
 
+const maxActivePasswordHashes = 2;
+let activePasswordHashes = 0;
+
 export const registerUser = async (data) => {
 
     if (!await hasSignupToken(data.email, data.signupToken)) return null;
 
-    const passwordHash = await hashPassword(data.password);
+    if (activePasswordHashes >= maxActivePasswordHashes) {
+        const error = new Error("Registration is busy");
+        error.code = "REGISTRATION_BUSY";
+        throw error;
+    }
+
+    let passwordHash;
+    activePasswordHashes += 1;
+    try {
+        passwordHash = await hashPassword(data.password);
+    } finally {
+        activePasswordHashes -= 1;
+    }
+
     const user = await User.db.transaction(async session => {
         const verification = await consumeSignupToken(data.email, data.signupToken, session);
         if (!verification) return null;

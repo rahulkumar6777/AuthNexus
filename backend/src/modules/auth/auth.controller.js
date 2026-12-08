@@ -24,6 +24,13 @@ export const register = async (req, res, next) => {
 
     } catch (error) {
 
+        if (error.code === "REGISTRATION_BUSY") {
+            return res.set("Retry-After", "1").status(503).json({
+                success: false,
+                message: "Registration temporarily unavailable"
+            });
+        }
+
         if (error.code === 11000 &&
             (
                 error.keyPattern?.email ||
