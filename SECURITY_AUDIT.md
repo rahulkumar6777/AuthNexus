@@ -2,6 +2,18 @@
 
 ## Summary
 
+### Phase 3
+
+Reviewed seven additional routes covering login, authenticated profile access, and session management. The suite verified shared admission in two independent Node processes, account cooldown, bounded KDF work, password rehash concurrency, cookie and CSRF handling, revocations, database rollback and disconnects, and OTP registration regression. Production-mode HTTP tests checked fail-closed ingress headers and cookie attributes using a simulated authorized proxy connection.
+
+The final backend run reported 17 passed, zero failed, and zero skipped on Node.js 26.12.1 and MongoDB 8.0.18 with simulated SMTP. Chromium passed the signup-to-logout flow on desktop and mobile, including cross-tab logout and network-error recovery. Frontend lint and build passed, and both npm audits reported zero known vulnerabilities at the time of verification. The test code, npm test commands, and standalone test report were removed after verification.
+
+**Corrections during verification.** The installed MongoDB driver reports that its connection-level `timeoutMS` setting has no effect. The configuration now uses supported socket, selection and pool wait timeouts. Concurrent login requests carrying the same previous browser token are serialized through the user record and retain one active replacement. The concurrency suite checks both resulting tokens. The production ingress fixture uses a local HTTP client that preserves explicit Host headers.
+
+**Remaining risks.** Fixed login windows permit a burst around a window rollover. Users may receive a generic retry response even with correct credentials while the shared capacity is exhausted. Per-process KDF limits require capacity planning across replicas. Revocation applies to subsequent requests. Sensitive mutations recheck session state in the transaction. Forwarded headers are accepted only from configured peers, so infrastructure must enforce this boundary and strip client-supplied headers. Database backups, application tracing and proxy logs must exclude credential bodies and cookies. Notification delivery is best effort after commit. The suite does not establish network timing indistinguishability or production deployment readiness.
+
+### Prior signup audit
+
 Six public endpoints were reviewed. Source review covered Express middleware and routing, all signup handlers, models and indexes, mail delivery, startup, response serialization, utilities, environment schema, and the npm lockfile. Dynamic checks used synthetic inputs, simulated SMTP and a loopback MongoDB 8.0 replica set. The scope was defensive code review and control verification. Exploit reproduction, active vulnerability scanning, and network or timing attack measurements are marked NOT TESTED.
 
 | Classification | Critical | High | Medium | Low |

@@ -75,7 +75,7 @@ Nodemailer is already in the package manifest and lockfile.
 
 ### 2. Configure environment variables
 
-Create `backend/.env` with the following local configuration. Fill in the OTP secret and your SMTP settings before starting the backend.
+Copy `backend/.env.example` to `backend/.env` and fill in the OTP secret and SMTP settings. The local defaults are shown below.
 
 ```dotenv
 NODE_ENV=development
@@ -140,6 +140,29 @@ The endpoint should return the server status and MongoDB connection status once 
 
 Start the backend, then run `npm ci` and `npm run dev` from `frontend/` in a separate terminal. Open the URL printed by Vite to use the signup UI. See the [frontend setup](frontend/README.md) and [project status](PROJECT_STATUS.md).
 
+## Sign-in and sessions
+
+Visit `/login` after registering. `/account` shows the signed-in profile and active sessions. Standard sessions idle out after 30 minutes with a 12-hour maximum. Remember Me uses a persistent cookie with a seven-day idle limit and a 30-day maximum. Passive account refreshes do not count as activity.
+
+| Method | Route under `/api/v1/auth` |
+| --- | --- |
+| POST | `/login` |
+| GET | `/me`, `/sessions` |
+| POST | `/logout`, `/logout-all`, `/logout-others` |
+| DELETE | `/sessions/:sessionId` |
+
+Login accepts `email`, `password` and optional `rememberMe`. Browser login sends JSON and `X-Identra-Request: 1` from the configured `FRONTEND_URL` origin. The authenticated response and `GET /me` supply a session-bound CSRF token. Send it as `X-CSRF-Token` for authenticated mutations. Cookie credentials stay on the same origin.
+
+Use [the backend environment example](backend/.env.example) to configure session lifetimes and the maximum active session count. Generate `AUTH_HMAC_SECRET` independently from the OTP key using the same random-byte command above. Share the auth key among API replicas. On rotation, clients can fetch fresh CSRF tokens from `/me` and abuse-counter keyspaces restart.
+
+### Production ingress
+
+Use one canonical HTTPS origin for the frontend and API. Set `FRONTEND_URL` to that exact origin and `TRUSTED_PROXY_CIDRS` to the immediate ingress addresses or subnets. Restrict direct network access to the backend. The ingress must overwrite `Host` and `X-Forwarded-Host` with the public host, `X-Forwarded-Proto` with `https`, and `X-Forwarded-For` with the verified client IP. Forward a single IP value. The API rejects mismatched authorities and traffic outside that trust boundary. `ISSUER_URL` remains the deployment's issuer setting.
+
+Terminate TLS at the ingress, publish HSTS on both the frontend and API, preserve auth `Cache-Control: no-store` headers, and bypass proxy caches for `/api/v1/auth`. Serve the client route fallback for `/login` and `/account`. A starting frontend CSP is `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'`. Validate it on the deployed frontend.
+
+See the [security audit](SECURITY_AUDIT.md) for local verification results and remaining deployment checks.
+
 Get the legal versions, send a code, and submit the latest code from the inbox as `otp`. Use the returned `data.signupToken` for the register request. Keep OTPs, passwords and signup tokens private.
 
 | Method and path | Request | Expected result |
@@ -164,14 +187,13 @@ Before public deployment, verify delivery with your SMTP provider, configure SPF
 
 ## Planned Features
 
-- Centralized user registration and login
 - Single Sign-On (SSO) across applications
 - OAuth 2.0 and OpenID Connect support
 - Developer accounts, organizations and projects
 - Application registration and OAuth client credentials
 - Redirect URI and scope management
 - Access, refresh and ID tokens
-- Session management and token revocation
+- OAuth token revocation
 - Developer dashboard and integration documentation
 - Password reset and multi-factor authentication
 
@@ -179,8 +201,8 @@ Before public deployment, verify delivery with your SMTP provider, configure SPF
 
 - [ ] Express server and MongoDB setup (in progress)
 - [x] User registration with email verification
-- [ ] User login
-- [ ] Session management
+- [x] User login
+- [x] Browser session management
 - [ ] Password reset
 - [ ] Developer accounts and organizations
 - [ ] Application registration and client management
