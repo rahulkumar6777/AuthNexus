@@ -10,6 +10,7 @@ import Verification from "../verification/verification.model.js";
 import { challengeId, consumeChallenge, deliverChallenge, invalidChallenge, issueChallenge, readyChallenge, verifyChallenge } from "./account-challenge.service.js";
 import { AccountError } from "./account.error.js";
 import { withinAccountLimit } from "./account-limit.js";
+import { cleanupDeveloperAccount } from "../developer/developer.service.js";
 
 const avatarPath = /^\/api\/v1\/account\/avatar\/[a-f0-9-]{36}$/;
 export const serializeAccount = user => ({
@@ -111,6 +112,7 @@ export async function confirmAccountDeletion(auth, token) {
         const proof = await readyChallenge(accountKey(auth, "delete"), token, session);
         if (!proof || !(await consumeChallenge(proof, session)).deletedCount) throw invalidChallenge();
 
+        await cleanupDeveloperAccount(user, session);
         await AuthSession.deleteMany({ userId: user.userId }, { session });
         await AccountChallenge.deleteMany({ userId: user.userId }, { session });
         await AccountAvatar.deleteOne({ _id: user.userId }, { session });

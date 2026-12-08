@@ -190,6 +190,11 @@ const userSchema = new mongoose.Schema(
             }
         },
 
+        developerTerms: {
+            version: String,
+            acceptedAt: Date
+        },
+
         legal: {
             termsAcceptedAt: {
                 type: Date,

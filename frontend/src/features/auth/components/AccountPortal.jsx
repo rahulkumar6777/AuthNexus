@@ -6,11 +6,13 @@ import { signupApi } from "../services/signupApi.js";
 import { sessionApi } from "../services/sessionApi.js";
 import AccountCenter from "../../account/AccountCenter.jsx";
 import LoginStep from "./LoginStep.jsx";
+import { getInvitation } from "../../developer/invitation-state.js";
 
 const cookieOperation = task => navigator.locks ? navigator.locks.request("identra-session", task) : task();
 
 export default function AccountPortal() {
-    const { pathname } = useLocation();
+    const { pathname, state } = useLocation();
+    const signInDestination = getInvitation() ? "/invitation" : state?.fromConsole ? "/console" : "/account";
     const inAccount = pathname === "/account" || pathname.startsWith("/account/");
     const navigate = useNavigate();
     const [auth, setAuth] = useState(null);
@@ -43,7 +45,7 @@ export default function AccountPortal() {
             setAuth(current);
             setSessions(active);
             setCheckError("");
-            if (!inAccount) navigate("/account", { replace: true });
+            if (!inAccount) navigate(signInDestination, { replace: true });
         } catch (failure) {
             if (controller.signal.aborted) return;
             setAuth(null);
@@ -60,7 +62,7 @@ export default function AccountPortal() {
         } finally {
             if (!controller.signal.aborted) setChecking(false);
         }
-    }, [navigate, inAccount]);
+    }, [navigate, inAccount, signInDestination]);
 
     useEffect(() => {
         reloadLegal();
@@ -128,7 +130,7 @@ export default function AccountPortal() {
         setAuth(current);
         setChecking(true);
         setExpired(false);
-        navigate("/account", { replace: true });
+        navigate(signInDestination, { replace: true });
     });
 
     const change = (path, method) => run(async () => {

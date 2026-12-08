@@ -117,6 +117,7 @@ export default function AccountCenter({ auth, sessions, busy, error, onChange, p
             <div className="settings-sidebar-user"><Avatar user={profile} source={profile.avatar} />
                 <div><strong>{profile.name}</strong><small>{profile.email}</small></div>
             </div>
+            <Link className="text-link mb-4" to="/console">Developer Console <ChevronRight size={14} aria-hidden="true" /></Link>
             <button type="button" className="secondary-button settings-nav-toggle" aria-expanded={mobileOpen} aria-controls="account-navigation"
                 onClick={() => setMobileOpen(open => !open)}>Account sections <ChevronRight size={16} /></button>
             <nav id="account-navigation" aria-label="Account settings" data-open={mobileOpen}>

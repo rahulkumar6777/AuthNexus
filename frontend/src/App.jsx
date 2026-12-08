@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -9,6 +9,8 @@ import ProfileStep from "./features/auth/components/ProfileStep.jsx";
 import SuccessStep from "./features/auth/components/SuccessStep.jsx";
 import AccountPortal from "./features/auth/components/AccountPortal.jsx";
 import PasswordRecovery from "./features/account/PasswordRecovery.jsx";
+import InvitationPage from "./features/developer/InvitationPage.jsx";
+import { getInvitation } from "./features/developer/invitation-state.js";
 import { signupApi } from "./features/auth/services/signupApi.js";
 import { emailSchema, emptyProfile, profileSchema } from "./features/auth/validators/signup.js";
 
@@ -16,11 +18,16 @@ const signupPath = "/signup";
 const verifyPath = "/signup/verify";
 const profilePath = "/signup/profile";
 const successPath = "/signup/complete";
+const DeveloperConsole = lazy(() => import("./features/developer/DeveloperConsole.jsx"));
 const secondsUntil = (deadline, now) => Math.max(0, Math.ceil((deadline - now) / 1000));
 
 export default function App() {
     const { pathname } = useLocation();
     if (pathname === "/forgot-password") return <PasswordRecovery />;
+    if (pathname === "/invitation") return <InvitationPage />;
+    if (pathname === "/console" || pathname.startsWith("/console/")) {
+        return <Suspense fallback={<p role="status" className="account-status">Loading Developer Console…</p>}><DeveloperConsole /></Suspense>;
+    }
     if (pathname === "/login" || pathname === "/account" || pathname.startsWith("/account/")) return <AccountPortal />;
     return <Signup />;
 }
@@ -225,7 +232,10 @@ function Signup() {
                         <ProfileStep form={profileForm} email={proof.email} legal={legal} reloadLegal={reloadLegal} showLegal={showLegal}
                             changeEmail={changeEmail} onSubmit={register} pending={Boolean(pending)} error={error} retryLabel={retryLabel} />
                     )}
-                    {step === 3 && <SuccessStep email={complete} done={() => { setComplete(""); navigate(signupPath, { replace: true }); }} />}
+                    {step === 3 && <SuccessStep email={complete} done={() => {
+                        if (getInvitation()) navigate("/login", { replace: true });
+                        else setComplete("");
+                    }} />}
                 </div>
             )}
         </AuthLayout>

@@ -8,6 +8,7 @@ import LoginThrottle from "../modules/auth/login-throttle.model.js";
 import SecurityEvent from "../modules/security/security-event.model.js";
 import AccountChallenge from "../modules/account/account-challenge.model.js";
 import AccountAvatar from "../modules/account/account-avatar.model.js";
+import { developerModels } from "../modules/developer/developer.model.js";
 
 export const connectDatabase = async () => {
     await mongoose.connect(env.MONGODB_URI, {
@@ -33,7 +34,8 @@ export const connectDatabase = async () => {
         LoginThrottle.createIndexes(),
         SecurityEvent.createIndexes(),
         AccountChallenge.createIndexes(),
-        AccountAvatar.createIndexes()
+        AccountAvatar.createIndexes(),
+        ...developerModels.map(model => model.createIndexes())
     ]);
 
     console.log("[DATABASE] MongoDB connected");

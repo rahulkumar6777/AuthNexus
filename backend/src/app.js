@@ -30,7 +30,7 @@ const apiLimiter = rateLimit({
 
 
 // Management API middleware
-app.use(["/api/v1/auth", "/api/v1/account"], (req, res, next) => {
+app.use(["/api/v1/auth", "/api/v1/account", "/api/v1/developer", "/api/v1/organizations", "/api/v1/invitations"], (req, res, next) => {
     res.set("Cache-Control", "no-store");
     next();
 });

@@ -1,6 +1,6 @@
 # Identra frontend
 
-The React frontend implements the current Identra signup API. Start the MongoDB replica set and backend first. The root README covers the database and SMTP configuration.
+The React frontend includes signup, login, the Account Center and the Developer Console. Start the MongoDB replica set and backend first. The root README covers the database and SMTP configuration.
 
 ```bash
 cd frontend
@@ -16,6 +16,6 @@ npm run build
 npm run preview
 ```
 
-For deployment, serve the built files over HTTPS, return `index.html` for client-side signup routes, and forward `/api/v1/*` to the backend on the same origin. Do not add backend secrets to `VITE_*` variables. The preview server is for local checks.
+For deployment, serve the built files over HTTPS, return `index.html` for client-side routes including `/console/*` and `/invitation`, and forward `/api/v1/*` to the backend on the same origin. Keep backend secrets in the backend environment. The preview server is for local checks.
 
-Signup state lives in memory. Refreshing or opening a protected step in a new tab starts a new flow. The theme preference is the sole browser storage entry.
+Signup state and invitation credentials live in memory. Refreshing a protected signup step starts a new flow. After refreshing an invitation journey, use the latest link from the invitation email. Open `/console` from the Account Center to create or select a workspace.
