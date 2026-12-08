@@ -46,4 +46,12 @@ Run tests before completing changes. Record the results in this status file or t
 
 ## Remaining roadmap
 
-MFA and passkeys, developer console, organizations, application registration, OAuth and OpenID Connect remain future phases.
+MFA and passkeys, application registration, OAuth and OpenID Connect remain future phases.
+
+## Phase 6
+
+- `/console` uses the existing session cookie, account eligibility rules, CSRF protection and recent password verification. It provides personal and team workspaces, scoped role management, project lifecycle, organization settings and audit history. `/invitation` integrates with existing signup and login and requires explicit acceptance by the verified recipient.
+- Workspace membership assigns one of four roles within a tenant. MongoDB transactions serialize security-sensitive writes with the session/account and workspace revision. The project model stores an immutable organization ID and can serve as the container for future OAuth applications.
+- A team ownership transfer needs an eligible existing member to accept. Team ownership must be transferred before account deletion. The personal workspace can be archived, restored, or permanently removed with its projects during verified account deletion.
+- The final backend run passed 13 checks, and the Chromium workflow verified the rendered Console and invitation journey. Temporary testing files were removed after verification. Lint, build and both npm audits passed.
+- Production needs a replica-set MongoDB deployment, same-origin proxy and SPA fallback for Console and invitation links, validated SMTP delivery and retention procedures, and published developer terms if enabled. See the [deployment notes](SECURITY.md) and [verification results](SECURITY_AUDIT.md).

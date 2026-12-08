@@ -206,30 +206,68 @@ Existing accounts keep their verification state. Before giving legacy pending ac
 
 Before public deployment, verify delivery with your SMTP provider, configure SPF, DKIM and DMARC for the sender domain, and monitor SMTP failures and signup abuse. Configure gateway-level limits using the real client IP. Behind a reverse proxy, configure Express to trust only the proxy hops or addresses you control and verify that the proxy overwrites forwarded identity headers. The API uses the socket peer by default. Keep clocks synchronized across the API and database hosts and redact signup request and response bodies in access logs, tracing and error reporting. Welcome mail is best-effort and currently has no durable retry queue.
 
+## Developer Console
+
+Open `/console` from the Account Center. Sign in with your existing Identra account, then create a personal workspace or a team organization. Accounts and sessions are shared with the Account Center, while privileges come from each workspace membership. One person can hold different roles in different workspaces.
+
+| Permission | Owner | Admin | Developer | Viewer |
+| --- | :---: | :---: | :---: | :---: |
+| View workspace, projects and members | Yes | Yes | Yes | Yes |
+| Edit or create projects | Yes | Yes | Yes | — |
+| View organization activity | Yes | Yes | Yes | — |
+| Archive or restore projects | Yes | Yes | — | — |
+| Edit workspace name and description | Yes | Yes | — | — |
+| Change a team workspace slug | Yes | — | — | — |
+| Invite, remove or change developers and viewers | Yes | Yes | — | — |
+| Invite, remove or change admins | Yes | — | — | — |
+| Archive, restore or initiate ownership transfer | Yes | — | — | — |
+
+Members can leave a team after reconfirming their password as required. The owner must transfer ownership before leaving. A team owner selects an eligible existing member to receive a transfer. The recipient explicitly accepts within 24 hours with recent authentication, and the former owner becomes an admin. A personal workspace remains with its original owner. Archival keeps membership and resources readable and stops ordinary workspace changes. Invitations and pending transfers are canceled on archive. An archived team can still be transferred or restored.
+
+Invitations expire after seven days by default. Accept with a signed-in, active account that owns the invited verified email address. Opening the link displays a prompt, and acceptance creates the membership. Resending replaces the previous link. A refresh during signup, login or acceptance may require reopening the latest link from email. Delivery is attempted after the invitation commits. If SMTP fails, the sender can retry using Resend after the cooldown.
+
+An account can belong to up to 50 workspaces. Each workspace supports up to 100 members, 100 projects and 30 active invitations. A project belongs to one workspace for its lifetime, and project slugs are unique within that workspace. Archive and restore preserve the project identifier. Account deletion requires transferring every owned team, including archived teams, and archiving the owned personal workspace first. Deletion removes the archived personal workspace and its projects and removes the account's team memberships. Shared team projects remain.
+
+| API base under `/api/v1` | Methods and paths |
+| --- | --- |
+| `/developer` | `GET /me`, `POST /terms`, `POST /onboarding` |
+| `/organizations` | `GET /`, `POST /` |
+| `/organizations/:organizationId` | `GET /`, `PATCH /`, `POST /archive`, `POST /restore`, `POST /leave`, `GET /activity` |
+| Workspace membership | `GET /members`, `PATCH /members/:memberId`, `DELETE /members/:memberId` |
+| Workspace ownership | `POST /ownership/transfer`, `POST /ownership/accept`, `DELETE /ownership/transfer` |
+| Workspace invitations | `GET /invitations`, `POST /invitations`, `POST /invitations/:invitationId/resend`, `DELETE /invitations/:invitationId` |
+| Workspace projects | `GET /projects`, `POST /projects`, `GET /projects/:projectId`, `PATCH /projects/:projectId`, `POST /projects/:projectId/archive`, `POST /projects/:projectId/restore` |
+| `/invitations` | `POST /preview`, `POST /accept` with the email link credential in the JSON body |
+
+The APIs return the existing `{ success, message, data }` envelope. IDs are server-issued UUIDs. Member, project and activity lists return `items` and `nextCursor` with up to 25 items per page. Use `after` for the next page, `q` to search members or projects, `type` to filter activity by resource and `projectId` for one project's activity. State changes require the session's CSRF token and the configured same origin. Destructive and privileged changes also require recent authentication and, where specified, explicit confirmation. Inaccessible tenant resources return a generic `404`.
+
+Use a MongoDB replica set. Startup initializes the collections and their indexes. These include unique public IDs, a unique personal workspace per account, globally unique workspace slugs, tenant-scoped membership and project-slug keys, a partial unique owner membership per workspace, and TTL indexes for invitations, transfers and activity. Tenant activity contains allowlisted identifiers, event types, timestamps and applicable roles. Retention is 90 days by default. Database operators are privileged and can modify records. See [security controls and limits](SECURITY.md).
+
+Set `DEVELOPER_TERMS_VERSION` and `DEVELOPER_TERMS_URL` together to require versioned developer acceptance for onboarding and ordinary workspace changes. The URL must be HTTPS. Blank values disable the extra legal gate. Use `DEVELOPER_INVITE_HOURS` (1–336) and `DEVELOPER_AUDIT_DAYS` (30–365) to change retention defaults. Production hosting must serve the SPA for `/console/*` and `/invitation`, forward `/api/v1/*` to Identra and preserve the API's no-store policy. OAuth applications will use projects as their tenant container in a future phase.
+
 ## Planned Features
 
 - Single Sign-On (SSO) across applications
 - OAuth 2.0 and OpenID Connect support
-- Developer accounts, organizations and projects
 - Application registration and OAuth client credentials
 - Redirect URI and scope management
 - Access, refresh and ID tokens
 - OAuth token revocation
-- Developer dashboard and integration documentation
-- Password reset and multi-factor authentication
+- Integration documentation
+- Multi-factor authentication
 
 ## Development Roadmap
 
-- [ ] Express server and MongoDB setup (in progress)
+- [x] Express server and MongoDB setup
 - [x] User registration with email verification
 - [x] User login
 - [x] Browser session management
-- [ ] Password reset
-- [ ] Developer accounts and organizations
+- [x] Password reset and Account Center
+- [x] Developer Console, organizations and projects
 - [ ] Application registration and client management
 - [ ] OAuth and OIDC integration
 - [ ] MongoDB persistence for OIDC data
-- [ ] Developer dashboard and consent pages
+- [ ] Consent pages
 - [ ] Security testing and production deployment
 
 ## Security

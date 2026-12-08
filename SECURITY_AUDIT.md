@@ -2,6 +2,22 @@
 
 ## Summary
 
+### Phase 6
+
+The final backend run reported 13 passes, zero failures and zero skipped cases on Node.js 26.12.1 and MongoDB 8.0.18. The runner counted 12 scenarios and their parent suite. It used a disposable loopback replica-set database, synthetic accounts and tenants, simulated SMTP and simulated password screening. Earlier phase test runners had already been removed. This run recreated signup, login, profile and recovery regression coverage within the temporary Phase 6 suite.
+
+| Evidence | Verified coverage |
+| --- | --- |
+| Local API requests | Versioned terms acceptance, same-origin and CSRF enforcement, tenant-scoped organizations, projects, activity and members, role boundaries and suspension, invitation recipient matching, expiry, resend, revocation and recipient quota, project lifecycle, and account deletion across personal and team workspaces. |
+| Concurrent requests and transaction failure | Duplicate personal onboarding converges on one workspace. One of two concurrent invitation acceptances creates a membership. One concurrent ownership acceptance succeeds and one owner remains. Simulated audit persistence failure rolls back project creation. |
+| Chromium against the production build | Personal and team onboarding, project creation, activity and archive/restore, keyboard workspace switching, invitation through signup and sign-in, explicit acceptance, viewer restrictions, browser credential storage, API retry, cross-tab sign-out and browser back navigation. Reviewed light and dark views and checked widths from 320 to 1920 pixels. |
+| Source review | Tenant and session serialization, read and write authorization, account eligibility, audit allowlists, React text rendering, safe response and mail handling, memory-only frontend credentials and explicit invitation expiry independent of database TTL. |
+| Build and dependencies | Frontend lint and production build passed. Both npm audits returned zero known vulnerabilities at verification time. |
+
+During verification the signup completion action raced with its own fallback navigation and sent invited users back to signup. The completion action now routes to login before unmounting signup state. The browser retest completed explicit invitation acceptance. Review also found that replacing an expired invitation by deleting and reinserting its indexed recipient key could conflict within a transaction. The service now replaces the expired row in place with a fresh digest. The expiry test verified that the old token fails and a replacement can be issued.
+
+Local verification covered bounded concurrent requests and simulated failures. Production proxy behavior, multi-instance load and failover, actual SMTP delivery and scanner behavior, and manual screen reader operation remain deployment verification work. Test-only runners and fixtures were removed, with the results consolidated here. [OWASP authorization guidance](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html) · [MongoDB transaction production considerations](https://www.mongodb.com/docs/manual/core/transactions-production-consideration/) · [MongoDB TTL indexes](https://www.mongodb.com/docs/manual/core/index-ttl/)
+
 ### Phases 4 and 5
 
 Defensive verification covered recovery proofs, concurrent password resets, transaction rollback, credential invalidation, two-inbox email changes, profile field allowlists, owned WebP avatars, pagination, recent-authenticated export and live account deletion. The browser regression caught an email-change transition that assumed the successful API response always included a data object. The UI now handles an empty success payload when moving to the new inbox step.

@@ -55,6 +55,18 @@ Express and CORS also handle implicit HEAD for GET routes and preflight OPTIONS.
 | Denial of service | IP/email limits, cooldown, attempt budget, body limit and bounded password hashing | Fixed IP windows, per-process registration and global counters, SMTP concurrency, database growth, and targeted lockouts need edge controls and capacity tests. |
 | Elevation of privilege | Server assigns role, status, verification timestamp and user ID. No privileged HTTP routes are mounted. | Future session and authorization middleware must enforce account status, tenant isolation, privilege boundaries and revocation. |
 
+## Phase 6 tenant boundaries
+
+The authenticated account and the requested organization cross separate trust boundaries. The database membership determines the user's role. The workspace switcher only controls navigation. The API independently checks membership, permission and resource ownership. Organization, project, member and invitation identifiers are server-generated. Project activity checks both the organization and the project.
+
+| Threat | Controls | Residual risk |
+| --- | --- | --- |
+| Workspace boundary crossing | Scoped object lookups, read and write permission checks, generic unavailable responses, and a separate client component per workspace and authenticated user | A response already in progress can reflect the membership snapshot used by that request. |
+| Privilege change concurrent with a write | Session/account and workspace writes serialize with revocation. Workspace operations reload membership inside the transaction. One partial unique owner index and recipient confirmation protect ownership. | High-contention writes can exhaust bounded transaction retries. Monitor failures and plan for replica-set failover. |
+| Invitation theft, replay or automated opening | A digest is stored, acceptance binds the active session to the verified recipient and checks current inviter authority, and membership creation consumes the proof atomically. The browser removes the fragment and holds the token in memory. | A mailbox or browser compromise can expose the link. Verify third-party mail rewriting and exclude credential bodies from tracing. |
+| Mail flooding and unbounded collection growth | Shared actor, workspace and recipient quotas, invite cooldowns, hard resource caps, bounded lists and temporary-record TTLs | Provider envelopes, reputation and service capacity need deployment monitoring. Rate limits use fixed windows and may allow bursts at boundaries. |
+| Audit modification and exposure | Safe schema and response allowlists, workspace permission checks, explicit read retention and TTL cleanup | Privileged database operators can change records. Shared workspace activity can retain a deleted account's opaque actor ID until expiry. |
+
 ## Future OAuth and OIDC scope
 
 When those endpoints exist, verify exact redirect-URI matching, Authorization Code with PKCE, issuer and audience validation, nonce, signing key rotation, client authentication, token replay defenses, and session revocation against the protocol requirements. [RFC 9700](https://www.rfc-editor.org/rfc/rfc9700.html) · [OpenID Connect Core](https://openid.net/specs/openid-connect-core-1_0.html)
