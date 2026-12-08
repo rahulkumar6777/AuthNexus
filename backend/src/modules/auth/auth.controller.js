@@ -1,0 +1,43 @@
+import { registerUser } from "./auth.service.js";
+import { legalConfig } from "../../config/legal.js";
+
+
+export const register = async (req, res, next) => {
+    try {
+
+
+        const user = await registerUser(
+            req.validatedBody
+        );
+        res.set("Cache-Control", "no-store");
+
+        return res.status(201).json({
+            success: true,
+            message: "Account created successfully",
+            data: user
+        });
+
+    } catch (error) {
+
+        if (error.code === 11000 &&
+            (
+                error.keyPattern?.email ||
+                error.keyPattern?.username
+            )
+        ) {
+            return res.status(409).json({
+                success: false,
+                message: "Unable to register this account"
+            });
+        }
+
+        return next(error);
+    }
+};
+
+export const getLegalVersions = (req, res) => {
+    return res.status(200).json({
+        success: true,
+        data: legalConfig
+    });
+};

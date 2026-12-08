@@ -1,6 +1,7 @@
 import app from "./app.js";
 import { env } from "./lib/env.js";
 import { connectDatabase, disconnectDatabase } from "./config/database.js";
+import User from "./modules/users/user.model.js";
 
 const startServer = async () => {
     try {
@@ -17,7 +18,7 @@ const startServer = async () => {
 
         let shuttingDown = false;
         const shutdown = () => {
-            
+
             if (shuttingDown) return;
             shuttingDown = true;
 
