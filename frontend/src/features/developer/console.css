@@ -155,3 +155,109 @@
     .console-wordmark img { width: 25px; height: 25px; }
     .console-switcher summary { width: min(220px, 47vw); }
 }
+.application-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 20px;
+    margin: 0 0 22px;
+    border-bottom: 1px solid var(--line);
+}
+
+.application-tabs a {
+    padding: 9px 0;
+    border-bottom: 2px solid transparent;
+    color: inherit;
+    font-size: .87rem;
+    text-decoration: none;
+}
+
+.application-tabs a[aria-current="page"] {
+    border-bottom-color: currentColor;
+    font-weight: 650;
+}
+
+.application-copy, .application-uri-row, .application-credential-controls, .application-logo-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.application-copy code, .application-values li, .application-logo-row + .console-actions small {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.application-copy [role="status"] {
+    font-size: .8rem;
+}
+
+.application-copy button, .application-credential-controls button {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.application-values {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.application-configuration {
+    max-width: 740px;
+    margin-top: 18px;
+}
+
+.application-uri-list {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+    padding: 16px 0 0;
+    border: 0;
+}
+
+.application-uri-list legend {
+    font-weight: 650;
+}
+
+.application-uri-list > button {
+    justify-self: start;
+}
+
+.application-uri-row input {
+    flex: 1 1 170px;
+    min-width: 0;
+    min-height: 38px;
+    padding: 8px 10px;
+    border: 1px solid var(--control-line);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--ink);
+    font-size: .88rem;
+}
+
+.application-scope small {
+    display: block;
+    margin-top: 4px;
+}
+
+.application-credential-controls {
+    align-items: end;
+    margin-top: 20px;
+}
+
+.application-credential-controls .secondary-button {
+    min-height: 39px;
+}
+
+.application-logo-row {
+    margin-bottom: 12px;
+}
+
+.application-logo-row img {
+    object-fit: cover;
+    border-radius: 7px;
+}

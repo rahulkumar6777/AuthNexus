@@ -7,6 +7,7 @@ import { useAccountAction } from "../account/useAccountAction.js";
 import { ConfirmAction, ConsoleNotice, ConsoleTitle, DeveloperTerms, WorkspaceSwitcher } from "./ConsoleUi.jsx";
 import { useConsoleData } from "./useConsoleData.js";
 import { ActivityPage, InvitationsPage, MembersPage, Overview, ProjectsPage, ProjectDetail, SettingsPage } from "./WorkspacePages.jsx";
+import { ApplicationList, ApplicationRoute } from "./ApplicationPages.jsx";
 import "./console.css";
 
 const sections = [
@@ -164,6 +165,8 @@ function Workspace({ id, identity, perform, onChange, onLogout }) {
                     <Route index element={<Overview {...context} />} />
                     <Route path="projects" element={<ProjectsPage {...context} />} />
                     <Route path="projects/:projectId" element={<ProjectDetail {...context} />} />
+                      <Route path="projects/:projectId/applications" element={<ApplicationList {...context} />} />
+                      <Route path="projects/:projectId/applications/:applicationId/*" element={<ApplicationRoute {...context} />} />
                     <Route path="members" element={<MembersPage {...context} />} />
                     {organization.permissions.includes("people") && organization.type === "team" &&
                         <Route path="invitations" element={<InvitationsPage {...context} />} />}

@@ -119,6 +119,12 @@ export function ProjectDetail({ organization, perform, refresh }) {
         return <>
             <p className="console-parent"><Link className="text-link" to={`/console/${organization.organizationId}/projects`}>All projects</Link></p>
             <ConsoleTitle title={project.name} description={project.description || "Project details and settings."} />
+            <div className="console-link-rows">
+                <Link to={`/console/${organization.organizationId}/projects/${projectId}/applications`}>
+                    <span><strong>Applications</strong><small>Manage OAuth clients and configuration for this project.</small></span>
+                    <ArrowUpRight size={16} aria-hidden="true" />
+                </Link>
+            </div>
             <dl className="console-metrics">
                 <div><dt>Slug</dt><dd>{project.slug}</dd></div><div><dt>Status</dt><dd>{humanize(project.status)}</dd></div>
                 <div><dt>Created</dt><dd>{formatDate(project.createdAt)}</dd></div>
@@ -257,7 +263,7 @@ function ActivityList({ organization, compact, projectId }) {
         {!compact && !projectId && <div className="console-filter"><label htmlFor="activity-type">Filter by resource</label>
             <select id="activity-type" value={type} onChange={event => setType(event.target.value)}>
                 <option value="">All activity</option>
-                {["organization", "project", "membership", "invitation"].map(item => <option value={item} key={item}>{humanize(item)}</option>)}
+                {["organization", "project", "membership", "invitation", "application"].map(item => <option value={item} key={item}>{humanize(item)}</option>)}
             </select>
         </div>}
         <ConsoleNotice resource={state}>{() => state.items.length ? <>

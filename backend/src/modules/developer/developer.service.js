@@ -3,6 +3,7 @@ import User from "../users/user.model.js";
 import { authTransaction, eligibleAccount, lockSessionAccount } from "../sessions/session.service.js";
 import { developerConfig } from "./developer.config.js";
 import { AuditEvent, Invitation, Membership, Organization, Project, Transfer } from "./developer.model.js";
+import { deletePersonalApplications } from "../applications/application.service.js";
 import { can, canManageRole, conflict, forbidden, organizationView, readTenant, requireDeveloperTerms, unavailable, writeAudit, writeTenant } from "./developer-access.js";
 
 const pageSize = 25;
@@ -288,10 +289,13 @@ export const projectLifecycle = (auth, organizationId, projectId, archive) =>
         return projectView(project);
     });
 
-export async function listActivity(userId, organizationId, { after, type, projectId }) {
+export async function listActivity(userId, organizationId, { after, type, projectId, applicationId }) {
     await readTenant(userId, organizationId, "activity");
     const filter = { organizationId, expiresAt: { $gt: new Date() } };
-    if (projectId) {
+    if (applicationId) {
+        filter.resourceType = "application";
+        filter.resourceId = applicationId;
+    } else if (projectId) {
         if (!await Project.exists({ organizationId, projectId })) throw unavailable();
         filter.resourceType = "project";
         filter.resourceId = projectId;
@@ -329,6 +333,7 @@ export async function cleanupDeveloperAccount(user, session) {
         }
     }
 
+    await deletePersonalApplications(personalIds, session);
     await Project.deleteMany({ organizationId: { $in: personalIds } }, { session });
     await AuditEvent.deleteMany({ organizationId: { $in: personalIds } }, { session });
     await Membership.deleteMany({ $or: [{ userId: user.userId }, { organizationId: { $in: personalIds } }] }, { session });

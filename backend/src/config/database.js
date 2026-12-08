@@ -9,6 +9,7 @@ import AccountChallenge from "../modules/account/account-challenge.model.js";
 import AccountAvatar from "../modules/account/account-avatar.model.js";
 import AccountAvatarCleanup from "../modules/account/account-avatar-cleanup.model.js";
 import { developerModels } from "../modules/developer/developer.model.js";
+import { Application, ClientId } from "../modules/applications/application.model.js";
 
 export const connectDatabase = async () => {
     await mongoose.connect(env.MONGODB_URI, {
@@ -35,6 +36,8 @@ export const connectDatabase = async () => {
         AccountChallenge.createIndexes(),
         AccountAvatar.createIndexes(),
         AccountAvatarCleanup.createIndexes(),
+        Application.createIndexes(),
+        ClientId.createIndexes(),
         ...developerModels.map(model => model.createIndexes())
     ]);
 

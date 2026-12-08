@@ -5,6 +5,7 @@ import { requireRecent } from "../account/account.controller.js";
 import { accountLimiter } from "../account/account-limit.js";
 import * as controller from "./developer.controller.js";
 import * as schema from "./developer.validator.js";
+import { applicationRoutes, scopeRegistry } from "../applications/application.routes.js";
 
 export const developerRoutes = Router();
 export const organizationRoutes = Router();
@@ -15,6 +16,7 @@ const sensitive = [...mutation, requireRecent];
 for (const router of [developerRoutes, organizationRoutes, invitationRoutes]) router.use(requireSession);
 
 developerRoutes.get("/me", controller.me);
+developerRoutes.get("/scopes", scopeRegistry);
 developerRoutes.post("/terms", ...mutation, validate(schema.acceptance), controller.terms);
 developerRoutes.post("/onboarding", ...mutation, validate(schema.onboarding), controller.onboarding);
 
@@ -44,6 +46,7 @@ tenant.delete("/invitations/:invitationId", controller.validateIdentifiers, ...s
 tenant.get("/projects", controller.projects);
 tenant.post("/projects", ...mutation, validate(schema.createProject), controller.createProject);
 tenant.get("/projects/:projectId", controller.validateIdentifiers, controller.project);
+tenant.use("/projects/:projectId/applications", applicationRoutes);
 tenant.patch("/projects/:projectId", controller.validateIdentifiers, ...mutation, validate(schema.update), controller.editProject);
 tenant.post("/projects/:projectId/archive", controller.validateIdentifiers, ...sensitive,
     validate(schema.confirm("ARCHIVE")), controller.projectLifecycle(true));

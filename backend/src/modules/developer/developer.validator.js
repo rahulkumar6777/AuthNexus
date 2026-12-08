@@ -21,6 +21,6 @@ export const confirm = word => z.object({ confirmation: z.literal(word) }).stric
 export const pagination = z.object({ after: id.optional(), q: z.string().trim().max(64).default("") }).strict();
 export const activityQuery = z.object({
     after: id.optional(),
-    type: z.enum(["organization", "project", "membership", "invitation"]).optional(),
+    type: z.enum(["organization", "project", "membership", "invitation", "application"]).optional(),
     projectId: id.optional()
 }).strict().refine(value => !value.projectId || value.type === undefined || value.type === "project");

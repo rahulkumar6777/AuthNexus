@@ -8,7 +8,7 @@ const maxBytes = 512 * 1024;
 const leaseMs = 60000;
 const unavailable = () => new AccountError(503, "Picture storage is temporarily unavailable. Try again shortly.");
 
-export async function uploadAvatarBytes(publicId, image) {
+export async function uploadPictureBytes(publicId, image) {
     if (!cloudinaryEnabled) throw unavailable();
     await AccountAvatarCleanup.create({ _id: publicId, availableAt: new Date(Date.now() + 600000) });
     try {
@@ -24,7 +24,7 @@ export async function uploadAvatarBytes(publicId, image) {
     }
 }
 
-export async function downloadAvatarBytes(publicId) {
+export async function downloadPictureBytes(publicId) {
     if (!cloudinaryEnabled) throw unavailable();
     try {
         const url = cloudinary.utils.private_download_url(publicId, "webp", {
@@ -49,14 +49,14 @@ export async function downloadAvatarBytes(publicId) {
     }
 }
 
-export async function retainAvatar(publicId, session) {
+export async function retainPicture(publicId, session) {
     const reserved = await AccountAvatarCleanup.deleteOne({
         _id: publicId, availableAt: { $gt: new Date() }, attempts: 0
     }, { session });
     if (!reserved.deletedCount) throw unavailable();
 }
 
-export async function scheduleAvatarCleanup(publicId, session) {
+export async function schedulePictureCleanup(publicId, session) {
     if (!publicId) return;
     await AccountAvatarCleanup.updateOne({ _id: publicId },
         { $setOnInsert: { availableAt: new Date(), attempts: 0 } }, { upsert: true, session });

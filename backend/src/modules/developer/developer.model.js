@@ -77,7 +77,7 @@ const audit = new Schema({
     organizationId: tenantId,
     actorId: required,
     action: required,
-    resourceType: { type: String, enum: ["organization", "project", "membership", "invitation"], required: true },
+    resourceType: { type: String, enum: ["organization", "project", "membership", "invitation", "application"], required: true },
     resourceId: required,
     role: String,
     at: { type: Date, required: true },

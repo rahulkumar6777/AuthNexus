@@ -4,11 +4,13 @@ import { authTransaction, lockSessionAccount } from "../sessions/session.service
 import { developerConfig } from "./developer.config.js";
 import { AuditEvent, Membership, Organization } from "./developer.model.js";
 
+const appEdit = ["application.read", "application.create", "application.update", "application.branding.update"];
+const appAdmin = [...appEdit, "application.lifecycle", "application.credentials"];
 const matrix = {
-    owner: ["read", "settings", "lifecycle", "people", "ownership", "projects", "projectLifecycle", "activity"],
-    admin: ["read", "settings", "people", "projects", "projectLifecycle", "activity"],
-    developer: ["read", "projects", "activity"],
-    viewer: ["read"]
+    owner: ["read", "settings", "lifecycle", "people", "ownership", "projects", "projectLifecycle", "activity", ...appAdmin],
+    admin: ["read", "settings", "people", "projects", "projectLifecycle", "activity", ...appAdmin],
+    developer: ["read", "projects", "activity", ...appEdit],
+    viewer: ["read", "application.read"]
 };
 
 export const unavailable = () => new AccountError(404, "Workspace or resource not found.");

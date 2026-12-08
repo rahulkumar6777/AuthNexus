@@ -39,15 +39,18 @@ const descriptions = {
     password_changed: "Your Identra password was changed. All existing sessions were signed out.",
     email_changed_old: "Your Identra sign-in email address was changed. All existing sessions were signed out.",
     email_changed_new: "This is now your verified Identra sign-in address. All existing sessions were signed out.",
-    account_deleted: "Your Identra account was deleted. All existing sessions were signed out."
+    account_deleted: "Your Identra account was deleted. All existing sessions were signed out.",
+    application_secret_generated: "A client secret was generated for an application in your Identra workspace.",
+    application_secret_rotated: "A client secret was replaced for an application in your Identra workspace.",
+    application_secret_revoked: "A client secret was revoked for an application in your Identra workspace."
 };
 
-export const notifySecurityEvent = async (user, category) => {
+export const notifySecurityEvent = async (user, category, resourceId) => {
     if (category === "unfamiliar_device" && user.preferences?.securityNotifications === false) return;
 
     try {
         const now = new Date();
-        const id = authDigest("notification", [user.userId, category, user.email]);
+        const id = authDigest("notification", [user.userId, category, user.email, ...(resourceId ? [resourceId] : [])]);
         const claim = session => SecurityEvent.updateOne(
             { _id: id, expiresAt: { $lte: now } },
             { $set: { type: `notice_${category}`, ...(category === "account_deleted" ? {} : { userId: user.userId }),
