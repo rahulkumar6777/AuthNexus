@@ -55,10 +55,6 @@ oauth-platform/
     │   │   └── token.js
     │   ├── app.js
     │   └── server.js
-    ├── postman/
-    │   └── identra-signup.postman_collection.json
-    ├── test/
-    │   └── signup.test.js
     ├── .env.example
     └── package.json
 ```
@@ -125,7 +121,7 @@ The endpoint should return the server status and MongoDB connection status once 
 
 ## Email verification and registration
 
-Import the [Postman collection](backend/postman/identra-signup.postman_collection.json) for example requests and responses. Use a test inbox and keep OTPs, passwords and signup tokens in private local variables. In Postman, get the legal versions, send a code, and copy the latest code from the inbox into `otp`. After verifying it, copy `data.signupToken` into your private environment for the register request.
+Get the legal versions, send a code, and submit the latest code from the inbox as `otp`. Use the returned `data.signupToken` for the register request. Keep OTPs, passwords and signup tokens private.
 
 | Method and path | Request | Expected result |
 | --- | --- | --- |
@@ -144,16 +140,6 @@ OTP and token hashes are stored in MongoDB. A successful code check replaces the
 ### Existing unverified accounts
 
 Existing accounts keep their verification state. Before giving legacy pending accounts access, build a separate recovery and verification flow tied to the existing account ID. Verify mailbox ownership, require fresh credentials to prevent account pre-hijacking, and invalidate any existing sessions or recovery factors before enabling access. Keep suspended and deleted accounts subject to their existing policies. Signup does not update or claim an existing account.
-
-### Run the signup tests
-
-Set `MONGODB_TEST_URI` to a disposable local replica set or a dedicated test cluster. The tests create and drop a randomly named database and use a simulated SMTP transport.
-
-```powershell
-cd backend
-$env:MONGODB_TEST_URI = "mongodb://127.0.0.1:27017/?replicaSet=rs0&directConnection=true"
-npm test
-```
 
 Before public deployment, verify delivery with your SMTP provider, configure SPF, DKIM and DMARC for the sender domain, and monitor SMTP failures and signup abuse. Configure gateway-level limits using the real client IP. Behind a reverse proxy, configure Express to trust only the proxy hops or addresses you control and verify that the proxy overwrites forwarded identity headers. The API uses the socket peer by default. Keep clocks synchronized across the API and database hosts and redact signup request and response bodies in access logs, tracing and error reporting. Welcome mail is best-effort and currently has no durable retry queue.
 

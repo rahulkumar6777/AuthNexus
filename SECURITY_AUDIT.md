@@ -1,0 +1,53 @@
+# Identra security audit
+
+## Summary
+
+Six public endpoints were reviewed. Source review covered Express middleware and routing, all signup handlers, models and indexes, mail delivery, startup, response serialization, utilities, environment schema, and the npm lockfile. Dynamic checks used synthetic inputs, simulated SMTP and a loopback MongoDB 8.0 replica set. The scope was defensive code review and control verification. Exploit reproduction, active vulnerability scanning, and network or timing attack measurements are marked NOT TESTED.
+
+| Classification | Critical | High | Medium | Low |
+| --- | ---: | ---: | ---: | ---: |
+| Confirmed application hardening findings addressed | 0 | 0 | 1 | 2 |
+| Confirmed package advisories addressed | 0 | 0 | 2 | 0 |
+
+Severity for application findings reflects practical consequences and preconditions from source review. No CVSS vector is assigned to the source findings because deployment behavior and exploitability were not established. The npm report grouped both advisories into the vulnerable transitive package and its affected direct development dependency. See the [threat model](THREAT_MODEL.md).
+
+The final test run reported 12 passed, zero failed, and zero skipped on Node.js 26.12.1 and MongoDB 8.0.18 with simulated SMTP. The test suite and npm test scripts were removed after verification.
+
+## IDN-01 · Bound password hashing work · Medium · CWE-400 / OWASP API4
+
+- **Location and scope** — [Registration service](backend/src/modules/auth/auth.service.js#L9), POST /api/v1/auth/register.
+- **Evidence and impact** — The original service submitted a 64 MiB Argon2id task for each request passing the token precheck. Source inspection showed no process-level admission limit on queued password work. A valid signup credential was required, and per-IP throttling already applied. Operational exhaustion was NOT TESTED.
+- **Implemented fix and expected behavior** — Limit password hashing to two active calls per process. Excess work receives 503 with Retry-After. Release the slot in finally and leave the token eligible for retry.
+- **Retest** — A bounded synthetic worker fixture verified the response and retry without generating uncontrolled load. The Argon2 configuration stayed at 64 MiB, three passes and parallelism one.
+
+## IDN-02 · Apply auth cache policy before parsing · Low · CWE-525
+
+- **Location and scope** — [Express setup](backend/src/app.js#L30), /api/v1/auth.
+- **Evidence and impact** — Router-level no-store executed after JSON parsing, CORS and the API limiter. Earlier responses missed the declared auth cache policy. Observed handlers returned generic early errors, so disclosure through shared caching was NOT TESTED.
+- **Implemented fix and expected behavior** — Apply no-store at the auth mount before CORS, rate limiting and body parsing.
+- **Retest** — Contract case checked an early malformed-body response and a successful token response for no-store.
+
+## IDN-03 · Reject malformed Unicode passwords · Low · CWE-176
+
+- **Location and scope** — [Registration validator](backend/src/modules/auth/auth.validator.js#L41), POST /api/v1/auth/register.
+- **Evidence and impact** — The schema counted JavaScript code points without checking Unicode well-formedness. UTF-8 conversion can replace malformed UTF-16 with replacement characters, losing the distinction between input strings. Existing password hashes have no encoding migration in this scope.
+- **Implemented fix and expected behavior** — Reject malformed Unicode at password creation. Keep the existing interpretation of well-formed passwords.
+- **Retest** — Validation rejected an ill-formed fixture and accepted a valid retry with the same signup token.
+
+## IDN-04 and IDN-05 · Development dependency advisories · Medium
+
+- **Location and precondition** — [Package manifest](backend/package.json#L35) and [lockfile](backend/package-lock.json), nodemon's dev-only minimatch path. No public application endpoint imports nodemon.
+- **Evidence and impact** — npm initially reported the installed minimatch 10.2.6 as affected by glob amplification (CWE-405) and escaping semantics (CWE-116). The latter advisory reported CVSS 5.4. The amplification advisory had no scored vector in the audit output. App-specific exploitability was NOT TESTED. [Amplification advisory](https://github.com/advisories/GHSA-g3hv-75wg-m249) · [Escaping advisory](https://github.com/advisories/GHSA-c859-jr93-m5j4)
+- **Implemented fix and retest** — Scoped the override to nodemon and pinned minimatch 11.0.11. This crosses the watcher's declared minimatch major range. Confirmed dependency resolution and the nodemon CLI version on Node 26.12.1. Both full and production-only npm audits returned zero known findings in the final run. File-watch behavior across operating systems was NOT TESTED.
+
+## Unresolved risks and requirements
+
+- **Resource limits and infrastructure** — The existing register and global rate limiters are per process. OTP IP counters are MongoDB-backed, with fixed windows. Shared deployment quotas, trusted proxy configuration, sender-level mail budgets, multi-instance load and failure behavior, authenticated MongoDB access, privilege separation, query deadlines, and database network exposure need separate deployment validation.
+- **Password policy** — The current policy uses 15–128 code points and Argon2id. A compromised-password blocklist and a versioned Unicode normalization strategy remain open. Establish how login will verify legacy hashes before changing normalization. [NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b/authenticators/)
+- **Email and enumeration** — Send responses are generic and the source uses the same issuance logic for new and existing account emails. SMTP wait time can reveal delivery or throttling state. Production timing differences, alias-based abuse, real SMTP delivery, and mail-domain controls were NOT TESTED.
+- **Legacy accounts and future features** — Existing accounts stay unverified. A secure recovery flow is required before granting them access. Login, cookies, CSRF for authenticated operations, tenant authorization, MFA, OAuth and OIDC have no implementation to validate.
+- **Data exposure** — Runtime request logging, APM redaction, backups and incident handling remain deployment requirements. The repository pattern scan found no common private-key or token markers in scanned source files. This was a limited pattern scan and did not inspect secrets, ignored environment files, or all Git history.
+
+## Standards used
+
+Used OWASP ASVS for control selection, the OWASP API Security Top 10 for exposure and resource categories, WSTG for review coverage, CWE for classification, and NIST for password and email verification context. This was a targeted review with partial coverage. [OWASP Top 10](https://owasp.org/www-project-top-ten/) · [ASVS](https://owasp.org/projects/asvs/) · [OWASP API Security](https://owasp.org/www-project-api-security/) · [WSTG](https://owasp.org/projects/web-security-testing-guide/)
