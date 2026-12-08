@@ -257,6 +257,12 @@ button, input, select { font: inherit; }
 .settings-section { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 17px; }
 .settings-section-heading, .settings-shortcuts a, .settings-rows > div, .settings-activity li { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
 .settings-section-heading { margin-bottom: 12px; flex-wrap: wrap; }
+.mfa-setup, .mfa-recovery { margin-top: 18px; }
+.mfa-methods { margin-bottom: 16px; }
+.mfa-qr { display: block; max-width: 100%; height: auto; border-radius: 12px; }
+.mfa-secret, .mfa-codes code { overflow-wrap: anywhere; }
+.mfa-codes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 10px; list-style: none; padding: 0; }
+.mfa-codes li { padding: 10px; border: 1px solid currentColor; border-radius: 8px; }
 .settings-shortcuts a, .settings-shortcuts > button { width: 100%; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--accent); text-align: left; }
 .settings-rows > div, .settings-activity li { padding: 11px 0; border-bottom: 1px solid var(--line); }
 .settings-rows dd { text-align: right; }

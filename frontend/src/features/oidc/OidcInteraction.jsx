@@ -2,17 +2,11 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import AuthLayout from "../../components/AuthLayout.jsx";
 import { ErrorMessage } from "../../components/FormControls.jsx";
+import { usePageTitle } from "../../components/usePageTitle.js";
 import { signupApi } from "../auth/services/signupApi.js";
 import { validInteractionId } from "./oidc-continuation.js";
+import { permissionCopy } from "./oidc-permissions.js";
 import "./oidc.css";
-
-const scopeCopy = {
-    openid: ["Account identifier", "Recognize this Identra account on future visits."],
-    profile: ["Basic profile", "Read your name, username and language settings where available."],
-    email: ["Email address", "Read your email address and whether it has been verified."],
-    phone: ["Phone number", "Read your phone number and verification status where available."],
-    offline_access: ["Continued access", "Keep the approved access when you are away."]
-};
 
 export default function OidcInteraction() {
     const { uid } = useParams();
@@ -22,6 +16,8 @@ export default function OidcInteraction() {
     const [pending, setPending] = useState(false);
     const [problem, setProblem] = useState("");
     const [legal, setLegal] = useState({ data: null, error: "" });
+    usePageTitle(state.expired ? "Authorization expired" : state.error || !validInteractionId(uid) ? "Authorization unavailable" :
+        state.data?.prompt === "consent" ? "Review application permissions" : "Choose an account");
 
     function loadLegal() {
         void signupApi.legal().then(data => setLegal({ data, error: "" }),
@@ -29,11 +25,6 @@ export default function OidcInteraction() {
     }
 
     useEffect(() => { loadLegal(); }, []);
-    useEffect(() => {
-        const previous = document.title;
-        document.title = "Authorize an application | Identra";
-        return () => { document.title = previous; };
-    }, []);
     useEffect(() => {
         if (!validInteractionId(uid)) return;
         const controller = new AbortController();
@@ -59,7 +50,8 @@ export default function OidcInteraction() {
             const body = await response.json();
             if (response.status === 410) {
                 setState({ error: body.message, expired: true });
-            } else if (!response.ok || body.resume !== `/oauth/authorize/${uid}`) {
+            } else if (!response.ok || (body.resume !== `/oauth/authorize/${uid}` &&
+                !(action === "switch" && typeof body.resume === "string" && body.resume.startsWith("/oauth/authorize?")))) {
                 setProblem(body.message ?? "Authorization could not continue.");
             } else window.location.assign(body.resume);
         } catch {
@@ -83,29 +75,36 @@ export default function OidcInteraction() {
                     {data.application.logo && <img className="oidc-logo" src={`${path}/logo`} alt="" width="44" height="44" />}
                     <h1>{data.prompt === "consent" ? "Allow access to your account?" : "Continue with Identra"}</h1>
                     <p><strong>{data.application.name}</strong> by {data.application.organization}</p>
+                    <p>{data.application.environment === "production" ? "Production application" : "Development application"}</p>
                 </header>
-                {data.account && <div className="oidc-account">
-                    <strong>{data.account.name}</strong><span>{data.account.email}</span>
+                {data.account && <div className="oidc-account" aria-label="Selected Identra account">
+                    <span>Selected Identra account</span><strong>{data.account.name}</strong><span>{data.account.email}</span>
+                    <button type="button" className="text-link" disabled={pending} onClick={() => submit("switch")}>Use another account</button>
                 </div>}
-                {data.prompt === "consent" && <ul className="oidc-scopes">
-                    {data.scopes.filter(scope => scopeCopy[scope]).map(scope => <li key={scope}>
-                        <strong>{scopeCopy[scope][0]}</strong><span>{scopeCopy[scope][1]}</span>
+                {data.prompt === "consent" && <ul className="oidc-scopes" aria-label="Information requested by the application">
+                    {data.scopes.filter(scope => permissionCopy[scope]).map(scope => <li key={scope}>
+                        <strong>{permissionCopy[scope][0]}</strong><span>{permissionCopy[scope][1]}</span>
                     </li>)}
                 </ul>}
+                {data.strongerAuthentication && <p className="notice" role="status">
+                    This request needs stronger authentication. Sign in with an authenticator or passkey accepted by the application.
+                </p>}
                 <ErrorMessage message={problem} />
                 {!data.account || data.fresh ? <div className="oidc-actions">
-                    <Link className="secondary-button" to={`/login?oidc=${uid}${data.fresh ? "&fresh=1" : ""}`}>Sign in</Link>
+                    <Link className="secondary-button" to={`/login?oidc=${uid}${data.fresh ? "&fresh=1" : ""}`}
+                        state={data.emailHint ? { emailHint: data.emailHint } : undefined}>Sign in</Link>
                     {!data.account && <Link className="text-link" to={`/signup?oidc=${uid}`}>Create an Identra account</Link>}
                 </div> : data.prompt === "login" ? <button className="secondary-button" disabled={pending} type="button"
                     onClick={() => submit("login")}>Continue as {data.account.name}</button> :
                     <div className="oidc-actions">
                         <button className="secondary-button" disabled={pending} type="button" onClick={() => submit("deny")}>Deny</button>
-                        <button className="secondary-button" disabled={pending} type="button" onClick={() => submit("allow")}>Allow</button>
+                        <button className="primary-button" disabled={pending} type="button" onClick={() => submit("allow")}>Allow</button>
                     </div>}
                 {(data.application.privacyPolicy || data.application.termsOfService) && <div className="oidc-links">
                     {data.application.privacyPolicy && <a href={data.application.privacyPolicy} target="_blank" rel="noopener noreferrer">Application privacy policy</a>}
                     {data.application.termsOfService && <a href={data.application.termsOfService} target="_blank" rel="noopener noreferrer">Application terms</a>}
                 </div>}
+                {data.prompt === "consent" && <p className="settings-muted">You can remove this application’s access from Connected applications in Identra.</p>}
             </>}
         </div>
     )}</AuthLayout>;

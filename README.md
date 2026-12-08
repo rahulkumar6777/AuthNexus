@@ -61,7 +61,7 @@ oauth-platform/
 
 ## Getting Started
 
-Make sure you have a supported Node.js LTS release (22.12 or newer) and npm. MongoDB and Redis can run locally or through Docker.
+Use Node.js 24 LTS and npm for the verified OAuth, OIDC and MFA setup. MongoDB and Redis can run locally or through Docker. MongoDB must support replica-set transactions.
 
 ### 1. Install dependencies
 
@@ -291,15 +291,11 @@ Enable the provider by running `npm run oidc:keys` inside `backend` and setting 
 
 Register a web, SPA or native client in the Developer Console and use Authorization Code with PKCE S256. The provider uses Identra login and consent, issues RS256 ID tokens, relays authorized UserInfo and supports token revocation and eligible refresh rotation. See the [integration guide](docs/INTEGRATION_GUIDE.md), [provider architecture](docs/OIDC_ARCHITECTURE.md), [token lifecycle](docs/TOKEN_LIFECYCLE.md), [signing keys](docs/SIGNING_KEY_MANAGEMENT.md) and [persistence](docs/PROVIDER_PERSISTENCE.md).
 
-## Planned Features
+Identra reuses the central browser authentication across applications and asks for the appropriate consent per client. Applications can use discovery for RP-Initiated Logout. Users can review and revoke grants in **Account Center → Connected applications**. [SSO](docs/SSO_ARCHITECTURE.md) · [Consent and revocation](docs/CONSENT_MANAGEMENT.md)
 
-- Single Sign-On (SSO) across applications
-- OAuth 2.0 and OpenID Connect support
-- Protocol enforcement of redirect URIs and scopes
-- Access, refresh and ID tokens
-- OAuth token revocation
-- Integration documentation
-- Multi-factor authentication
+Enable TOTP, passkeys and recovery codes by setting `MFA_ENCRYPTION_KEY` to a dedicated random 32-byte hex value in `backend/.env`. Keep the value stable across restarts and replicas. `WEBAUTHN_RP_ID` defaults to the exact hostname of `FRONTEND_URL`. Use `localhost` for local browser development and HTTPS in production. Manage methods from **Account Center → Sign-in and security**. [MFA](docs/MFA_ARCHITECTURE.md) · [Passkeys](docs/PASSKEY_ARCHITECTURE.md) · [Recovery](docs/ACCOUNT_RECOVERY_POLICY.md)
+
+Open **Developer Console → Workspace → Projects → Project → Applications → Application → Integration** to copy live issuer endpoints and find the registered callback, scopes and PKCE guidance. The security overview links directly to password, two-step verification, authenticator, passkeys, recovery email and recovery code management. Choose an application in **Connected applications** to inspect its permissions and remove access. [Re-audit](PHASE_8_9_10_AUDIT.md) · [UI navigation and review](UI_UX_AUDIT.md)
 
 ## Development Roadmap
 
@@ -312,16 +308,13 @@ Register a web, SPA or native client in the Developer Console and use Authorizat
 - [x] Application registration and client management
 - [x] OAuth Authorization Code and OIDC integration
 - [x] MongoDB persistence for OIDC data
-- [ ] Consent pages
-- [ ] Security testing and production deployment
+- [x] Central SSO, consent and Connected Applications
+- [x] MFA, passkeys, recovery codes and step-up authentication
+- [ ] Production deployment and relying-party conformance review
 
 ## Security
 
-Since this project deals with authentication, security is an important part of the development process. The plan is to use an established OAuth/OIDC library rather than implement the protocol from scratch.
-
-Passwords will be hashed using Argon2id. OAuth clients will use appropriate authorization flows, including Authorization Code with PKCE for user-facing applications. Redirect URIs will be strictly validated, and client secrets will only be issued to confidential clients. HTTPS, secure cookies, rate limiting and signing key management will be required for production.
-
-The project is not production-ready yet. The features and security measures listed above are development goals, not claims of completed implementation.
+Identra uses Argon2id password hashes and oidc-provider for Authorization Code with PKCE. The provider validates registered redirect URIs and uses secret-based authentication for confidential web clients. Public deployment depends on validating HTTPS ingress, provider and MFA keys, datastore recovery, mail delivery and relying-party behavior. [Security and deployment requirements](SECURITY.md) · [Verification results](SECURITY_TEST_REPORT.md)
 
 ## References
 

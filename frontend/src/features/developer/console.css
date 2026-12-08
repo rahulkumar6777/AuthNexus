@@ -261,3 +261,14 @@
     object-fit: cover;
     border-radius: 7px;
 }
+.integration-steps { display: grid; gap: 8px; list-style: decimal; margin: 12px 0 12px 22px; }
+.integration-steps li, .integration-parameters { color: var(--muted); font-size: 14px; line-height: 1.5; }
+.integration-parameters summary { color: var(--accent); cursor: pointer; }
+.integration-parameters pre { margin-top: 10px; padding: 10px; background: var(--subtle); border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.integration-values dd > code { display: block; }
+.integration-endpoints > div { display: grid; grid-template-columns: minmax(120px, 170px) minmax(0, 1fr); gap: 8px; align-items: center;
+    padding-block: 6px; border-bottom: 1px solid var(--line); }
+.integration-endpoints .application-copy .secondary-button { min-height: 34px; padding: 5px 9px; }
+@media (max-width: 650px) {
+    .integration-endpoints > div { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+}

@@ -7,6 +7,8 @@ import User from "../users/user.model.js";
 import { authDigest } from "../auth/login-throttle.service.js";
 import { recordSecurityEvent } from "../security/security-event.service.js";
 import AuthSession from "./session.model.js";
+import { assuranceFor } from "../mfa/assurance.js";
+import { AccountError } from "../account/account.error.js";
 
 export const tokenPattern = /^[A-Za-z0-9_-]{43}$/;
 const uuidPattern = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
@@ -42,7 +44,7 @@ export const describeDevice = (agent = "") => {
     };
 };
 
-export const createSession = async ({ user, previousToken, rememberMe, device, authTime, session }) => {
+export const createSession = async ({ user, previousToken, rememberMe, device, authTime, session, amr = ["pwd"] }) => {
     const now = new Date();
     const lifetime = getLifetime(rememberMe);
     const token = generateToken();
@@ -64,6 +66,16 @@ export const createSession = async ({ user, previousToken, rememberMe, device, a
                 { session }
             );
             if (replaced) await recordSecurityEvent("session_revoked", { userId, sessionId: replaced.sessionId }, session);
+        } else {
+            const previous = await AuthSession.findOne({ userId: { $ne: userId }, tokenHash: tokenHash(previousToken), ...activeAt(now) }).session(session);
+            if (previous) {
+                const owner = await lockAccount(previous, session);
+                if (owner) {
+                    const ended = await AuthSession.updateOne({ _id: previous.id, ...activeAt(now) },
+                        { $set: { revokedAt: now, revocationReason: "account_switched" } }, { session });
+                    if (ended.modifiedCount) await recordSecurityEvent("session_revoked", { userId: previous.userId, sessionId: previous.sessionId }, session);
+                }
+            }
         }
     }
 
@@ -80,7 +92,7 @@ export const createSession = async ({ user, previousToken, rememberMe, device, a
     const absoluteExpiresAt = new Date(now.getTime() + lifetime.absolute);
     const record = await new AuthSession({
         ...device, userId, sessionVersion, browserSessionKey, sessionId: randomUUID(), tokenHash: tokenHash(token),
-        authTime, amr: ["pwd"], rememberMe, createdAt: now, lastActiveAt: now,
+        authTime, amr, rememberMe, createdAt: now, lastActiveAt: now,
         idleExpiresAt: new Date(now.getTime() + lifetime.idle), absoluteExpiresAt, purgeAt: absoluteExpiresAt
     }).save({ session });
     await recordSecurityEvent("session_created", { userId, sessionId: record.sessionId }, session);
@@ -92,7 +104,7 @@ export const resolveSession = async (token) => {
     const record = await AuthSession.findOne({ tokenHash: tokenHash(token), ...activeAt(new Date()) }).lean();
     if (!record) return null;
     const user = await User.findOne({ userId: record.userId, ...eligibleAccount, ...versionQuery(record.sessionVersion) });
-    if (!user || user.passwordChangedAt > record.authTime ||
+    if (!user || user.passwordChangedAt > record.authTime || (user.mfaEnabled && !record.amr?.includes("mfa")) ||
         Math.min(record.idleExpiresAt, record.absoluteExpiresAt) <= Date.now()) return null;
     return { record, user, token };
 };
@@ -109,6 +121,9 @@ export const serializeSession = (record, currentId) => ({
     operatingSystem: record.operatingSystem,
     deviceCategory: record.deviceCategory,
     createdAt: record.createdAt,
+    authTime: record.authTime,
+    amr: record.amr,
+    acr: assuranceFor(record.amr),
     lastActiveAt: record.lastActiveAt,
     expiresAt: new Date(Math.min(record.idleExpiresAt, record.absoluteExpiresAt)),
     rememberMe: record.rememberMe
@@ -200,7 +215,7 @@ export const invalidateAccountSessions = async (userId, reason, session) => {
 };
 
 // Preserve authTime on rotation. Fresh password proof advances it without extending absolute expiry.
-export const rotateSession = async (auth, { password, signal } = {}) => {
+export const rotateSession = async (auth, { password, signal, verifyFactor } = {}) => {
     let credentialHash;
     if (password !== undefined) {
         if (typeof password !== "string" || !password.length || password.length > 256 || !password.isWellFormed()) return null;
@@ -214,17 +229,23 @@ export const rotateSession = async (auth, { password, signal } = {}) => {
     const token = generateToken();
     return authTransaction(async session => {
         const now = new Date();
-        if (!await lockAccount(auth.record, session, {}, credentialHash)) return null;
+        const user = await lockAccount(auth.record, session, {}, credentialHash);
+        if (!user) return null;
 
         const query = currentSession(auth, now);
+        if (!await AuthSession.exists(query).session(session)) return null;
+        if (credentialHash && user.mfaEnabled && !verifyFactor) {
+            throw new AccountError(403, "Confirm an authenticator or passkey to continue.");
+        }
+        const methods = verifyFactor ? await verifyFactor(session) : [];
         const record = await AuthSession.findOneAndUpdate(query, { $set: {
             tokenHash: tokenHash(token),
             ...touchFields(auth.record, now),
-            ...(credentialHash ? { authTime: now, amr: ["pwd"] } : {})
+            ...(credentialHash || verifyFactor ? { authTime: now, amr: [...(credentialHash ? ["pwd"] : []), ...methods] } : {})
         } }, { session, returnDocument: "after" });
         if (!record) return null;
 
-        await recordSecurityEvent(credentialHash ? "reauthenticated" : "session_rotated",
+        await recordSecurityEvent(credentialHash || verifyFactor ? "reauthenticated" : "session_rotated",
             { userId: record.userId, sessionId: record.sessionId }, session);
         return { record, token };
     });

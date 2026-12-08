@@ -3,11 +3,12 @@ import { Link } from "react-router";
 import { useForm } from "react-hook-form";
 import { ErrorMessage, Field, PasswordField, PrimaryButton } from "../../components/FormControls.jsx";
 import VerificationStep from "../auth/components/VerificationStep.jsx";
-import { formatDate } from "./account-format.js";
-import { SectionTitle } from "./AccountUi.jsx";
+import { SectionTitle, SettingsBack } from "./AccountUi.jsx";
 import { NewPasswordFields } from "./PasswordRecovery.jsx";
 import { sessionApi } from "../auth/services/sessionApi.js";
 import { useAccountAction } from "./useAccountAction.js";
+import FactorFields from "../auth/components/FactorFields.jsx";
+import { factorFrom, factorMethod, useFactorMethods } from "../auth/services/factorFields.js";
 
 function ConfirmPassword({ field, error, id = "confirm-current-password" }) {
     return <PasswordField label="Current password" name={id} field={field} error={error} autoComplete="current-password" />;
@@ -15,17 +16,30 @@ function ConfirmPassword({ field, error, id = "confirm-current-password" }) {
 
 function PasswordChange({ perform }) {
     const action = useAccountAction();
+    const [methods, setMethods] = useState([]);
+    const [selected, setSelected] = useState("");
+    const method = factorMethod(methods, selected);
     const form = useForm({ defaultValues: { currentPassword: "", password: "", confirmation: "" } });
 
-    return <form className="form-stack" onSubmit={form.handleSubmit(({ currentPassword, password }) => action.run(async () => {
-        await perform("/password/change", { method: "POST", scope: "auth", data: { currentPassword, password }, endsSession: true });
-        form.reset();
-    }))}>
+    return <form className="form-stack" onSubmit={event => {
+        const proof = factorFrom(new FormData(event.currentTarget), methods, selected);
+        return form.handleSubmit(({ currentPassword, password }) => action.run(async () => {
+            try {
+                await perform("/password/change", { method: "POST", scope: "auth", data: { currentPassword, password }, endsSession: true,
+                    password: proof?.method === "totp" ? currentPassword : undefined, factor: proof });
+            } catch (error) {
+                if (error.code === "REAUTH_REQUIRED") setMethods(error.methods ?? []);
+                throw error;
+            }
+            form.reset();
+        }))(event);
+    }}>
         <p className="settings-muted">Save a new password to sign out every device, including this one.</p>
         <ConfirmPassword field={form.register("currentPassword")} />
         <NewPasswordFields form={form} />
+        <FactorFields methods={methods} selected={selected} onSelect={setSelected} disabled={action.pending} />
         <ErrorMessage message={action.error} />
-        <PrimaryButton pending={action.pending}>Change password and sign out</PrimaryButton>
+        <PrimaryButton pending={action.pending} disabled={methods.length > 0 && !method}>Change password and sign out</PrimaryButton>
     </form>;
 }
 
@@ -34,6 +48,9 @@ function VerifiedChange({ profile, perform, kind }) {
     const [target, setTarget] = useState("");
     const [proof, setProof] = useState("");
     const [confirmation, setConfirmation] = useState("");
+    const [selected, setSelected] = useState("");
+    const { methods, error: factorError, retry: retryFactors } = useFactorMethods(profile.mfaEnabled);
+    const method = factorMethod(methods, selected);
     const action = useAccountAction();
     const deletion = kind === "delete";
     const path = deletion ? "/delete" : "/email/change";
@@ -48,10 +65,11 @@ function VerifiedChange({ profile, perform, kind }) {
     const start = event => {
         event.preventDefault();
         const form = new FormData(event.currentTarget);
-        const password = form.get("password");
+        const password = form.get("password") ?? undefined;
+        const factor = factorFrom(form, methods, selected);
         const address = deletion ? "" : form.get("email").trim().toLowerCase();
         void action.run(async () => {
-            await perform(`${path}/request`, { method: "POST", data: deletion ? {} : { email: address }, password });
+            await perform(`${path}/request`, { method: "POST", data: deletion ? {} : { email: address }, password, factor });
             setTarget(address);
             setStage("current");
         });
@@ -105,43 +123,38 @@ function VerifiedChange({ profile, perform, kind }) {
         {!deletion && <Field label="New email address" id="account-new-email">
             {attributes => <input {...attributes} name="email" type="email" autoComplete="email" required />}
         </Field>}
-        <Field label="Current password" id={`${kind}-password`}>
+        {method !== "passkey" && <Field label="Current password" id={`${kind}-password`}>
             {attributes => <input {...attributes} name="password" type="password" autoComplete="current-password" required />}
-        </Field>
+        </Field>}
+        <FactorFields methods={methods} selected={selected} onSelect={setSelected} disabled={action.pending} />
+        <ErrorMessage message={factorError} />
+        {factorError && <button type="button" className="text-link" onClick={retryFactors}>Reload authentication methods</button>}
         <ErrorMessage message={action.error} />
-        <PrimaryButton pending={action.pending}>Send verification code</PrimaryButton>
+        <PrimaryButton pending={action.pending} disabled={profile.mfaEnabled && !method}>Send verification code</PrimaryButton>
     </form>;
 }
 
-export function SignInSecurity({ profile, sessions, perform }) {
-    const [panel, setPanel] = useState("");
+export function PasswordSettings({ perform }) {
     return <>
-        <SectionTitle title="Sign-in and security" description="Manage the credentials that protect your account." />
-        <dl className="settings-rows">
-            <div><dt>Email address</dt><dd>{profile.email}<small>Verified</small></dd></div>
-            <div><dt>Password last changed</dt><dd>{formatDate(profile.passwordChangedAt)}</dd></div>
-            <div><dt>Active sessions</dt><dd>{sessions?.length ?? "Loading…"}</dd></div>
-        </dl>
-        <div className="settings-shortcuts">
-            <Link to="/account/devices">Review devices and sessions</Link>
-            <Link to="/account/activity">View security activity</Link>
-        </div>
-        <section className="settings-section">
-            <div className="settings-section-heading"><h2>Change password</h2><button className="text-link" type="button"
-                aria-expanded={panel === "password"} onClick={() => setPanel(panel === "password" ? "" : "password")}>
-                {panel === "password" ? "Cancel" : "Change password"}</button></div>
-            {panel === "password" && <PasswordChange perform={perform} />}
-        </section>
-        <section className="settings-section">
-            <div className="settings-section-heading"><h2>Change sign-in email</h2><button className="text-link" type="button"
-                aria-expanded={panel === "email"} onClick={() => setPanel(panel === "email" ? "" : "email")}>
-                {panel === "email" ? "Cancel" : "Change email"}</button></div>
-            {panel === "email" && <VerifiedChange profile={profile} perform={perform} kind="email" />}
+        <SettingsBack /><SectionTitle title="Change password" />
+        <div className="security-form"><PasswordChange perform={perform} /></div>
+    </>;
+}
+
+export function RecoveryEmailSettings({ profile, perform }) {
+    return <>
+        <SettingsBack /><SectionTitle title="Sign-in and recovery email" description="Your verified sign-in email also receives password reset codes and security notices." />
+        <dl className="settings-rows"><div><dt>Current email</dt><dd>{profile.email}<small>{profile.emailVerified ? "Verified" : "Unverified"}</small></dd></div></dl>
+        <section className="settings-section security-form" aria-label="Change email">
+            <VerifiedChange profile={profile} perform={perform} kind="email" />
         </section>
     </>;
 }
 
 export function Privacy({ profile, showLegal, perform }) {
+    const [selected, setSelected] = useState("");
+    const { methods, error: factorError, retry: retryFactors } = useFactorMethods(profile.mfaEnabled);
+    const method = factorMethod(methods, selected);
     const [expanded, setExpanded] = useState(false);
     const action = useAccountAction();
     const link = useRef(null);
@@ -177,10 +190,12 @@ export function Privacy({ profile, showLegal, perform }) {
             <p className="settings-muted">Includes your profile, preferences, legal acceptance records and a summary of active sessions.</p>
             {expanded && <form className="form-stack" onSubmit={event => {
                 event.preventDefault();
-                const password = new FormData(event.currentTarget).get("password");
+                const values = new FormData(event.currentTarget);
+                const password = values.get("password") ?? undefined;
+                const factor = factorFrom(values, methods, selected);
                 event.currentTarget.reset();
                 void action.run(async () => {
-                    const blob = await perform("/data-export", { method: "POST", data: {}, download: true, password });
+                    const blob = await perform("/data-export", { method: "POST", data: {}, download: true, password, factor });
                     const url = URL.createObjectURL(blob);
                     link.current.href = url;
                     link.current.click();
@@ -189,10 +204,13 @@ export function Privacy({ profile, showLegal, perform }) {
                     action.setMessage("Your download is ready.");
                 });
             }}>
-                <Field label="Current password" id="export-password">{attributes =>
+                {method !== "passkey" && <Field label="Current password" id="export-password">{attributes =>
                     <input {...attributes} type="password" name="password" autoComplete="current-password" required />}
-                </Field>
-                <PrimaryButton pending={action.pending}>Download JSON</PrimaryButton>
+                </Field>}
+                <FactorFields methods={methods} selected={selected} onSelect={setSelected} disabled={action.pending} />
+                <ErrorMessage message={factorError} />
+                {factorError && <button type="button" className="text-link" onClick={retryFactors}>Reload authentication methods</button>}
+                <PrimaryButton pending={action.pending} disabled={profile.mfaEnabled && !method}>Download JSON</PrimaryButton>
             </form>}
             <a ref={link} download="identra-account.json" hidden>Download account data</a>
             <ErrorMessage message={action.error} />

@@ -6,6 +6,7 @@ import { validate } from "../../middleware/validate.middleware.js";
 import verificationRoutes from "../verification/verification.routes.js";
 import loginRoutes from "./login.routes.js";
 import passwordRoutes from "../account/password.routes.js";
+import { mfaAuth } from "../mfa/mfa.routes.js";
 import { redisRateLimitStore } from "../../utils/request-quota.js";
 
 const router = Router();
@@ -29,6 +30,7 @@ router.use("/signup", verificationRoutes);
 router.post("/register", registerLimiter, validate(registerSchema), register);
 router.use(loginRoutes);
 router.use(passwordRoutes);
+router.use(mfaAuth);
 
 
 export default router;

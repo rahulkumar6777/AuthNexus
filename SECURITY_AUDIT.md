@@ -2,6 +2,14 @@
 
 ## Summary
 
+### Phase 8–10 re-audit
+
+The account UI previously inferred MFA policy from factor count. It now displays the policy enforced by the backend independently of enrollment. The re-audit added account-scoped credential rename and connection detail routes, validated signing-key overlap across provider processes, and exercised native loopback, both relying-party demos, connected-grant revocation and the credential lifecycle. See the published coverage and remaining production boundaries. [Re-audit](PHASE_8_9_10_AUDIT.md) · [Verification evidence](SECURITY_TEST_REPORT.md)
+
+### Phases 9 and 10
+
+The combined regression verified account switching, incremental consent, grant revocation, RP-Initiated Logout, TOTP, recovery codes, passkey authentication, step-up and OIDC assurance. The browser run also exercised both relying-party examples and reviewed mobile Account Center security. The report records the security fixes, environment and remaining production checks. [Combined verification report](SECURITY_TEST_REPORT.md)
+
 ### Phase 8 OpenID Connect
 
 The final local suite ran on Node.js 24.23.0 LTS with MongoDB 8.0.18, Redis 8.12.1, synthetic accounts and isolated registered clients. Chromium completed Identra sign-in and consent for the independent confidential web and public SPA example applications. Both examples exchanged codes, verified ID Token signatures with the published JWKS and showed matching UserInfo claims. The [verification report](SECURITY_TEST_REPORT.md) records the exercised security boundaries and coverage limits.
@@ -113,7 +121,7 @@ The final test run reported 12 passed, zero failed, and zero skipped on Node.js 
 - **Evidence and impact** — npm initially reported the installed minimatch 10.2.6 as affected by glob amplification (CWE-405) and escaping semantics (CWE-116). The latter advisory reported CVSS 5.4. The amplification advisory had no scored vector in the audit output. App-specific exploitability was NOT TESTED. [Amplification advisory](https://github.com/advisories/GHSA-g3hv-75wg-m249) · [Escaping advisory](https://github.com/advisories/GHSA-c859-jr93-m5j4)
 - **Implemented fix and retest** — Scoped the override to nodemon and pinned minimatch 11.0.11. This crosses the watcher's declared minimatch major range. Confirmed dependency resolution and the nodemon CLI version on Node 26.12.1. Both full and production-only npm audits returned zero known findings in the final run. File-watch behavior across operating systems was NOT TESTED.
 
-## Unresolved risks and requirements
+## Phase 2 unresolved risks and requirements at the time of review
 
 - **Resource limits and infrastructure** — The existing register and global rate limiters are per process. OTP IP counters are MongoDB-backed, with fixed windows. Shared deployment quotas, trusted proxy configuration, sender-level mail budgets, multi-instance load and failure behavior, authenticated MongoDB access, privilege separation, query deadlines, and database network exposure need separate deployment validation.
 - **Password policy** — The current policy uses 15–128 code points and Argon2id. A compromised-password blocklist and a versioned Unicode normalization strategy remain open. Establish how login will verify legacy hashes before changing normalization. [NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b/authenticators/)

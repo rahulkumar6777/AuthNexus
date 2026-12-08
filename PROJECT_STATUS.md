@@ -50,10 +50,6 @@ Run tests before completing changes. Record the results in this status file or t
 - Account pictures use authenticated Cloudinary storage. Identra still checks ownership on every request and serves WebP bytes on its existing avatar route. A MongoDB cleanup queue tracks pending and orphaned provider assets. Existing MongoDB pictures remain readable and can be moved using `npm run avatars:migrate`.
 - Local verification used real Redis and MongoDB, synthetic accounts and a simulated Cloudinary transport. Live provider credentials and production Redis deployment still need verification. See the [setup instructions](README.md) and [security audit](SECURITY_AUDIT.md).
 
-## Remaining roadmap
-
-MFA, passkeys, connected-app management and advanced SSO remain future phases.
-
 ## Phase 6
 
 - `/console` uses the existing session cookie, account eligibility rules, CSRF protection and recent password verification. It provides personal and team workspaces, scoped role management, project lifecycle, organization settings and audit history. `/invitation` integrates with existing signup and login and requires explicit acceptance by the verified recipient.
@@ -74,4 +70,22 @@ MFA, passkeys, connected-app management and advanced SSO remain future phases.
 
 - oidc-provider now serves discovery, Authorization Code with mandatory S256 PKCE, UserInfo, JWKS, revocation and approved refresh rotation. Registered web, SPA and native clients use current Developer Console configuration. Identra browser accounts and consent are connected through provider interactions.
 - MongoDB owns encrypted provider state. Redis owns request budgets. Signer, cookie and persistence keys come from a persistent protected file. Consent and token use recheck application status, project and workspace lifecycle, and the user account and session generation.
-- Independent confidential web and public SPA examples validate ID Tokens and retrieve UserInfo. Local examples and configuration are in the [integration guide](docs/INTEGRATION_GUIDE.md). Machine-to-machine token issuance, introspection, RP-Initiated Logout, connected-app management, pairwise subjects, and assisted production signing-key operations remain follow-up work.
+- Independent confidential web and public SPA examples validate ID Tokens and retrieve UserInfo. The supported runtime verified locally is Node.js 24 LTS. Local examples and configuration are in the [integration guide](docs/INTEGRATION_GUIDE.md). Machine-to-machine token issuance, resource-server introspection, pairwise subjects and assisted production signing-key operations remain follow-up work.
+
+## Phase 9
+
+- Central account authentication is reused by separately registered clients with their own consent and token families. The interaction screen supports explicit sign-in, switching to a freshly verified account and incremental consent. Connected Applications lists account-owned grants and lets users revoke access for an application or all third-party access. The API supports individual-grant revocation.
+- RP-Initiated Logout is advertised and uses registered logout redirects. Confirmation ends the matching Identra browser session. Account-wide logout advances the account generation. Relying parties manage their own local session lifetime and front-channel and back-channel logout are disabled. [SSO](docs/SSO_ARCHITECTURE.md) · [Consent](docs/CONSENT_MANAGEMENT.md)
+
+## Phase 10
+
+- Account Center supports TOTP enrollment and replacement, passkey enrollment and removal, and single-use recovery codes. Password login for MFA accounts requires a restricted, expiring challenge before ordinary session issuance. Passkey sign-in uses discoverable credentials and user verification.
+- Sensitive account and developer operations use recent proof. Factor changes advance the session generation and invalidate earlier OAuth grants. Email recovery resets the password while preserving MFA. The provider includes actual `acr`, `amr` and `auth_time` in ID Tokens and checks requested assurance before SSO. [MFA](docs/MFA_ARCHITECTURE.md) · [Passkeys](docs/PASSKEY_ARCHITECTURE.md) · [Assurance](docs/AUTHENTICATION_ASSURANCE.md)
+- The combined Node.js 24 LTS regression passed all 13 scenarios and their parent suite with zero skips. It included both demo applications in Chromium and signup, consent, token, MFA, recovery and fail-closed datastore checks. [Security verification report](SECURITY_TEST_REPORT.md)
+- Production still requires canonical HTTPS and proxy validation, stable signing and MFA keys, verified essential alert delivery, production datastore recovery drills, relying-party conformance, and a documented policy for total factor loss. [Deployment security](SECURITY.md)
+
+## Phase 8–10 re-audit
+
+- Added the Developer Console **Integration** tab, owner-scoped connected application details, and dedicated password, verification policy, authenticator, passkey, recovery code and recovery-email pages. The security overview reports the MFA policy from the backend and lists enrolled methods independently.
+- Passkey names can be edited without reissuing the credential. New recovery code sets record an issuance date and can be intentionally copied or downloaded on their one-time screen. Setup can be canceled without deleting the existing factor.
+- The [phase audit](PHASE_8_9_10_AUDIT.md) records the before-and-after comparison and completion judgment. The [requirements matrix](FEATURE_COMPLETENESS_MATRIX.md), [UI audit](UI_UX_AUDIT.md) and [test report](SECURITY_TEST_REPORT.md) record scope, navigation and observed results.

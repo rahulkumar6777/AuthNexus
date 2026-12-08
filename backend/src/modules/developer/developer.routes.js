@@ -11,7 +11,7 @@ export const developerRoutes = Router();
 export const organizationRoutes = Router();
 export const invitationRoutes = Router();
 const mutation = [checkOrigin, checkCsrf, accountLimiter("developer:write", 80, 45)];
-const sensitive = [...mutation, requireRecent];
+const sensitive = [...mutation, requireRecent()];
 
 for (const router of [developerRoutes, organizationRoutes, invitationRoutes]) router.use(requireSession);
 

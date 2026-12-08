@@ -2,10 +2,10 @@ import { Link } from "react-router";
 import { useForm } from "react-hook-form";
 import { Field, PasswordField, PrimaryButton, ErrorMessage } from "../../../components/FormControls.jsx";
 
-export default function LoginStep({ onSubmit, pending, error, expired, signupPath = "/signup" }) {
-    const { register, handleSubmit, formState: { errors } } = useForm({
+export default function LoginStep({ onSubmit, onPasskey, pending, error, expired, notice, emailHint = "", signupPath = "/signup" }) {
+    const { register, handleSubmit, getValues, formState: { errors } } = useForm({
         mode: "onTouched",
-        defaultValues: { email: "", password: "", rememberMe: false }
+        defaultValues: { email: emailHint, password: "", rememberMe: false }
     });
 
     return (
@@ -15,6 +15,7 @@ export default function LoginStep({ onSubmit, pending, error, expired, signupPat
                 <p>Use the email address you verified when you created your account.</p>
             </header>
             {expired && <p className="notice" role="status">Your session ended. Sign in again to continue.</p>}
+            {notice && <p className="notice" role="status">{notice}</p>}
             <form className="form-stack" onSubmit={handleSubmit(onSubmit)} noValidate>
                 <Field label="Email address" id="login-email" error={errors.email?.message}>
                     {attributes => <input {...attributes} {...register("email", {
@@ -32,6 +33,8 @@ export default function LoginStep({ onSubmit, pending, error, expired, signupPat
                 <ErrorMessage message={error} />
                 <PrimaryButton pending={pending}>{pending ? "Signing in…" : "Sign in"}</PrimaryButton>
             </form>
+            {onPasskey && <button type="button" className="secondary-button" disabled={pending}
+                onClick={() => onPasskey(getValues("rememberMe"))}>Sign in with a passkey</button>}
             <p className="legal-note"><Link className="inline-link" to="/forgot-password">Forgot password?</Link></p>
             <p className="legal-note">New to Identra? <Link className="inline-link" to={signupPath}>Create an account</Link></p>
         </>

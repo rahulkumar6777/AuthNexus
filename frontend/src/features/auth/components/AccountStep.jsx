@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Monitor, Smartphone, Tablet } from "lucide-react";
 import { ErrorMessage } from "../../../components/FormControls.jsx";
+import { usePageTitle } from "../../../components/usePageTitle.js";
 
 const when = value => new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 
 export default function AccountStep({ auth, sessions, busy, error, onChange }) {
+    usePageTitle("Devices and sessions");
     const [action, setAction] = useState(null);
     const dialog = useRef(null);
     const { user } = auth;

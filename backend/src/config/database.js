@@ -11,6 +11,7 @@ import AccountAvatarCleanup from "../modules/account/account-avatar-cleanup.mode
 import { developerModels } from "../modules/developer/developer.model.js";
 import { Application, ClientId } from "../modules/applications/application.model.js";
 import OidcRecord from "../modules/oidc/oidc.model.js";
+import { BackupCode, MfaChallenge, MfaFactor } from "../modules/mfa/mfa.model.js";
 
 export const connectDatabase = async () => {
     await mongoose.connect(env.MONGODB_URI, {
@@ -40,6 +41,9 @@ export const connectDatabase = async () => {
         Application.createIndexes(),
         ClientId.createIndexes(),
         OidcRecord.createIndexes(),
+        BackupCode.createIndexes(),
+        MfaChallenge.createIndexes(),
+        MfaFactor.createIndexes(),
         ...developerModels.map(model => model.createIndexes())
     ]);
 

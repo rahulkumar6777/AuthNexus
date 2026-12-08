@@ -1,70 +1,24 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, NavLink, Route, Routes } from "react-router";
-import { ChevronRight, CircleUserRound, Clock3, Fingerprint, LayoutGrid, Monitor, Settings2, ShieldCheck, Trash2 } from "lucide-react";
+import { ChevronRight, CircleUserRound, Clock3, LayoutGrid, Link2, Monitor, Settings2, ShieldCheck, ShieldHalf, Trash2 } from "lucide-react";
 import { ErrorMessage } from "../../components/FormControls.jsx";
 import AccountStep from "../auth/components/AccountStep.jsx";
 import { sessionApi } from "../auth/services/sessionApi.js";
 import { PersonalInformation, Preferences } from "./ProfileSettings.jsx";
-import { AccountManagement, Privacy, SignInSecurity } from "./SecuritySettings.jsx";
+import { AccountManagement, Privacy } from "./SecuritySettings.jsx";
 import { formatDate } from "./account-format.js";
 import { Avatar, SectionTitle } from "./AccountUi.jsx";
+import Activity from "./SecurityActivity.jsx";
+
+const SecurityCenter = lazy(() => import("./SecurityCenter.jsx"));
+const ConnectedApplications = lazy(() => import("./ConnectedApplications.jsx"));
 
 const navigation = [
     ["", "Overview", LayoutGrid], ["personal", "Personal information", CircleUserRound],
     ["security", "Sign-in and security", ShieldCheck], ["devices", "Devices and sessions", Monitor],
-    ["activity", "Security activity", Clock3], ["privacy", "Privacy and data", Fingerprint],
+    ["activity", "Security activity", Clock3], ["connections", "Connected applications", Link2], ["privacy", "Privacy and data", ShieldHalf],
     ["preferences", "Preferences", Settings2], ["management", "Account management", Trash2]
 ];
-const activityNames = {
-    login_succeeded: "Signed in", login_failed: "Unsuccessful sign-in", login_lockout: "Sign-in temporarily limited",
-    session_created: "Session started", session_revoked: "Session ended", logout: "Signed out",
-    logout_all: "Signed out all devices", logout_others: "Signed out other devices", session_rotated: "Session renewed",
-    reauthenticated: "Password confirmed", password_changed: "Password changed", password_reset: "Password reset",
-    email_changed: "Email changed", notice_suspicious_login: "Suspicious sign-in notice"
-};
-function Activity({ compact = false }) {
-    const [state, setState] = useState({ events: [], nextCursor: null, loading: true, error: "" });
-    const request = useRef(null);
-    const load = useCallback(async (cursor) => {
-        request.current?.abort();
-        const controller = new AbortController();
-        request.current = controller;
-        setState(value => ({ ...value, loading: true, error: "" }));
-        try {
-            const data = await sessionApi.account(`/security/activity${cursor ? `?after=${encodeURIComponent(cursor)}` : ""}`, { signal: controller.signal });
-            if (!controller.signal.aborted) setState(value => ({
-                events: cursor ? [...value.events, ...data.events] : data.events,
-                nextCursor: data.nextCursor, loading: false, error: ""
-            }));
-        } catch (error) {
-            if (!controller.signal.aborted) setState(value => ({ ...value, loading: false, error: error.message }));
-        }
-    }, []);
-
-    useEffect(() => {
-        const timer = window.setTimeout(() => load(), 0);
-        return () => { window.clearTimeout(timer); request.current?.abort(); };
-    }, [load]);
-
-    return <>
-        {!compact && <SectionTitle title="Security activity" description="Review recent sign-ins and changes to your account." />}
-        {state.loading && <p role="status" className="settings-muted">Loading activity…</p>}
-        <ErrorMessage message={state.error} />
-        {state.error && <button type="button" className="text-link" onClick={() => load()}>Retry</button>}
-        {!state.loading && !state.error && !state.events.length && <p className="settings-muted">No recent activity.</p>}
-        <ul className="settings-activity">
-            {(compact ? state.events.slice(0, 3) : state.events).map(event =>
-                <li key={event.id}>
-                    <span><strong>{activityNames[event.type] ?? "Account activity"}</strong>{event.device && <small>{event.device.replaceAll("|", " · ")}</small>}</span>
-                    <time dateTime={event.at}>{formatDate(event.at)}</time>
-                </li>
-            )}
-        </ul>
-        {!compact && state.nextCursor && <button type="button" className="secondary-button"
-            disabled={state.loading} onClick={() => load(state.nextCursor)}>Load earlier activity</button>}
-    </>;
-}
-
 function Overview({ profile, sessions }) {
     const current = sessions?.find(session => session.current);
     return <>
@@ -122,7 +76,7 @@ export default function AccountCenter({ auth, sessions, busy, error, onChange, p
                 onClick={() => setMobileOpen(open => !open)}>Account sections <ChevronRight size={16} /></button>
             <nav id="account-navigation" aria-label="Account settings" data-open={mobileOpen}>
                 {navigation.map(([path, label, Icon]) =>
-                    <NavLink key={path} to={path ? `/account/${path}` : "/account"} end
+                    <NavLink key={path} to={path ? `/account/${path}` : "/account"} end={path !== "security" && path !== "connections"}
                         onClick={() => setMobileOpen(false)}><Icon size={17} aria-hidden="true" />{label}</NavLink>
                 )}
             </nav>
@@ -131,9 +85,14 @@ export default function AccountCenter({ auth, sessions, busy, error, onChange, p
             <Routes>
                 <Route path="/account" element={<Overview profile={profile} sessions={sessions} />} />
                 <Route path="/account/personal" element={<PersonalInformation profile={profile} perform={perform} onSaved={saved} />} />
-                <Route path="/account/security" element={<SignInSecurity profile={profile} sessions={sessions} perform={perform} />} />
+                <Route path="/account/security/*" element={<Suspense fallback={<p role="status">Loading security settings?</p>}>
+                    <SecurityCenter profile={profile} sessions={sessions} perform={perform} />
+                </Suspense>} />
                 <Route path="/account/devices" element={<AccountStep auth={auth} sessions={sessions} busy={busy} error={error} onChange={onChange} />} />
                 <Route path="/account/activity" element={<Activity />} />
+                <Route path="/account/connections/*" element={<Suspense fallback={<p role="status">Loading connected applications…</p>}>
+                    <ConnectedApplications perform={perform} />
+                </Suspense>} />
                 <Route path="/account/privacy" element={<Privacy profile={profile} showLegal={showLegal} perform={perform} />} />
                 <Route path="/account/preferences" element={<Preferences profile={profile} perform={perform} onSaved={preferences => saved({ preferences })} />} />
                 <Route path="/account/management" element={<AccountManagement profile={profile} perform={perform} />} />

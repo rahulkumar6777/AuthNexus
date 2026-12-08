@@ -6,6 +6,7 @@ import { authTransaction, createSession, describeDevice, eligibleAccount, versio
 import { admitLogin, recordFailure, resetFailures } from "./login-throttle.service.js";
 import SecurityEvent from "../security/security-event.model.js";
 import { recordSampledEvent, recordSecurityEvent } from "../security/security-event.service.js";
+import { beginPasswordMfa } from "../mfa/mfa.service.js";
 
 let dummyHash;
 export const initializeLogin = () => {
@@ -65,17 +66,23 @@ export const loginUser = async ({ email, password, rememberMe }, { ip, agent, pr
             {
                 $set: { failedLoginAttempts: 0, lastFailedLoginAt: null, lockUntil: null,
                     ...(updatedHash ? { passwordHash: updatedHash } : {}) },
-                $max: { lastLoginAt: authTime },
                 $inc: { authRevision: 1 }
             },
             { session, returnDocument: "after" }
         ).select("+sessionVersion");
         if (!current) return {};
+        await resetFailures(account, session);
+        if (current.mfaEnabled) {
+            return { pending: await beginPasswordMfa(current, rememberMe, account.failures >= 5, session) };
+        }
+        if (!current.lastLoginAt || current.lastLoginAt < authTime) {
+            current.lastLoginAt = authTime;
+            await current.save({ session });
+        }
 
         const seen = await SecurityEvent.exists({
             userId: user.userId, type: "login_succeeded", device: deviceKey, expiresAt: { $gt: authTime }
         }).session(session);
-        await resetFailures(account, session);
         const auth = await createSession({ user: current, previousToken, rememberMe, device, authTime, session });
         await recordSecurityEvent("login_succeeded", { userId: current.userId, sessionId: auth.record.sessionId, device: deviceKey }, session);
         return { ...auth, user: current, unfamiliarDevice: !seen, suspicious: account.failures >= 5 };

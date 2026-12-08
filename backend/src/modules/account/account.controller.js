@@ -4,6 +4,9 @@ import { legalConfig } from "../../config/legal.js";
 import { csrfFor, listSessions, rotateSession } from "../sessions/session.service.js";
 import { withinAccountLimit } from "./account-limit.js";
 import { AccountError } from "./account.error.js";
+import { assurance, assuranceFor, strongAuthentication } from "../mfa/assurance.js";
+import { stepUpVerifier } from "../mfa/mfa.service.js";
+import { MfaFactor } from "../mfa/mfa.model.js";
 import { readAvatar, removeAvatar, saveAvatar } from "./account-avatar.service.js";
 import { changePassword, requestRecovery, resetPassword, verifyRecovery } from "./account-password.service.js";
 import { confirmAccountDeletion, confirmEmailChange, securityActivity, serializeAccount, startAccountChallenge, updateAccount, verifyAccountChallenge } from "./account.service.js";
@@ -23,10 +26,15 @@ const requestSignal = res => {
     return controller.signal;
 };
 
-export const requireRecent = (req, res, next) => {
-    const time = res.locals.auth.record.authTime?.getTime();
-    if (!time || time <= Date.now() - accountConfig.recentMs) {
-        return res.status(403).json({ success: false, code: "REAUTH_REQUIRED", message: "Confirm your password to continue." });
+export const requireRecent = ({ allowRecovery = false, mfaOnly = false } = {}) => async (req, res, next) => {
+    const { record, user } = res.locals.auth;
+    if (mfaOnly && !user.mfaEnabled) return next();
+    const time = record.authTime?.getTime();
+    const sufficient = !user.mfaEnabled || strongAuthentication(record.amr) || (allowRecovery && assuranceFor(record.amr) === assurance.recovery);
+    if (!sufficient || !time || time <= Date.now() - accountConfig.recentMs) {
+        const methods = user.mfaEnabled ? await MfaFactor.distinct("type", { userId: user.userId }) : [];
+        return res.status(403).json({ success: false, code: "REAUTH_REQUIRED", methods,
+            message: methods.length ? "Verify your identity to continue." : "Confirm your password to continue." });
     }
     return next();
 };
@@ -62,12 +70,14 @@ export const reauthenticate = async (req, res) => {
     if (!await withinAccountLimit("reauth:user", auth.record.userId, 5)) {
         throw new AccountError(429, "Too many password attempts. Please try again later.");
     }
-    const rotated = await rotateSession(auth, { password: req.validatedBody.currentPassword, signal: requestSignal(res) });
-    if (!rotated) throw new AccountError(401, "Password confirmation failed.");
+    const { currentPassword, factor } = req.validatedBody;
+    const verifyFactor = factor ? await stepUpVerifier(auth, factor) : undefined;
+    const rotated = await rotateSession(auth, { password: currentPassword, verifyFactor, signal: requestSignal(res) });
+    if (!rotated) throw new AccountError(401, "Identity verification failed.");
     const options = { ...sessionConfig.cookieOptions };
     if (rotated.record.rememberMe) options.expires = rotated.record.absoluteExpiresAt;
     res.cookie(sessionConfig.cookieName, rotated.token, options);
-    return ok(res, "Password confirmed", { csrfToken: csrfFor(rotated.token), expiresIn: accountConfig.recentMs / 1000 });
+    return ok(res, "Identity verified", { csrfToken: csrfFor(rotated.token), expiresIn: accountConfig.recentMs / 1000 });
 };
 
 export const getProfile = (req, res) => ok(res, "Account profile", serializeAccount(res.locals.auth.user));

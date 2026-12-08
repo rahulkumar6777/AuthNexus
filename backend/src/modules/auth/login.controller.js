@@ -4,6 +4,14 @@ import { serializeUser } from "../users/user.serializer.js";
 import { notifySecurityEvent } from "../security/security-event.service.js";
 import { csrfFor, listSessions, revokeSession, serializeSession } from "../sessions/session.service.js";
 import { loginUser } from "./login.service.js";
+import { mfaConfig } from "../mfa/mfa.config.js";
+
+export const checkLoginRequest = (req, res, next) => {
+    if (req.get("x-identra-request") !== "1" || !req.is("application/json")) {
+        return res.status(403).json({ success: false, message: "Invalid sign-in request" });
+    }
+    next();
+};
 
 const dataFor = auth => ({
     user: serializeUser(auth.user),
@@ -23,8 +31,16 @@ export const login = async (req, res) => {
         return res.set("Retry-After", String(auth.retryAfter))
             .status(429).json({ success: false, message: "Too many sign-in attempts" });
     }
+    if (auth.pending) {
+        res.cookie(mfaConfig.cookieName, auth.pending.token, { ...mfaConfig.cookieOptions, maxAge: mfaConfig.challengeMs });
+        return res.status(202).json({ success: true, data: { mfaRequired: true, methods: auth.pending.methods } });
+    }
     if (!auth.record) return res.status(401).json({ success: false, message: "Invalid email or password" });
+    return completeSignIn(res, auth);
+};
 
+export const completeSignIn = (res, auth) => {
+    res.clearCookie(mfaConfig.cookieName, mfaConfig.cookieOptions);
     const options = { ...sessionConfig.cookieOptions };
     if (auth.record.rememberMe) options.expires = auth.record.absoluteExpiresAt;
     res.cookie(sessionConfig.cookieName, auth.token, options);
@@ -32,6 +48,7 @@ export const login = async (req, res) => {
 
     if (auth.unfamiliarDevice) void notifySecurityEvent(auth.user, "unfamiliar_device");
     if (auth.suspicious) void notifySecurityEvent(auth.user, "suspicious_login");
+    if (auth.recovery) void notifySecurityEvent(auth.user, "mfa_backup_used");
 };
 
 export const getCurrentAccount = (req, res) => {

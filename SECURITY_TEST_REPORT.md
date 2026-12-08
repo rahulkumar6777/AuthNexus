@@ -1,5 +1,54 @@
 # Identra security verification
 
+## Phase 8–10 requirements re-audit
+
+**15 scenarios passed, with zero failures or skips.** The Node reporter counted 16 passing entries including the parent suite. The run used Node.js 24.23.0 LTS, MongoDB 8.0.18 on an isolated replica set, a loopback-bound Redis fixture, synthetic accounts and clients, simulated SMTP and password screening, and Chromium against the production frontend bundle. It used two actual relying-party example processes and one additional provider process during the signing-key rollover check.
+
+| Executed scenarios | Verified outcomes |
+| --- | --- |
+| Discovery, mandatory PKCE, public JWKS, code replay, native client and claim minimization | Correct issuer and S256 metadata, public-only key fields, missing challenge and invalid redirect rejected, one successful concurrent exchange, native loopback port variation and scoped UserInfo with stable subject. |
+| SSO, explicit and incremental consent, fresh requests and independent grants | Silent success and silent errors as applicable, first and incremental permissions, explicit denial, forced login, `max_age=0` and separate client token families. |
+| Refresh rotation, replay retirement, and client revocation ownership | New refresh token, replay retirement and UserInfo denial, wrong-client isolation, and owning-client token revocation. |
+| Cross-process persistence and signing-key rollover | Shared persisted code across two provider processes, old and new `kid` verification during overlap, one-time exchange, and rejected expired code. |
+| Client secret rotation, revocation and application disable | Rotated secret continued serving its registered client, old credential and authorization became unusable, and application disable invalidated opaque access. |
+| Both independent relying-party examples | Confidential web and public SPA authenticated in Chromium. Both consumed and verified signed ID Tokens and retrieved UserInfo. The second app reused the central browser sign-in. Local web-app logout preserved the central session. |
+| Developer Console, grant details and bulk revocation | Walked Workspace → Projects → Project → Applications → Application. Verified Credentials, OAuth configuration and live Integration endpoints without plaintext secrets. Opened real grant details, checked tenant and cross-account isolation and CSRF, and removed selected/all access to block UserInfo and refresh. |
+| RP logout, account switching and central multi-tab logout | Rejected an unregistered redirect. Accepted the registered logout return, cleared central authentication and left an existing grant usable. Account switching required new credentials. Account-wide logout updated two tabs, and expiry blocked silent SSO. |
+| TOTP enrollment, one-time display and replay | Browser used real QR/manual setup, then password and TOTP. Codes could be copied or downloaded and disappeared after dismissal. The seed was encrypted. Pending password proof could not access protected APIs, and expired/replayed TOTP steps failed. |
+| WebAuthn, management metadata and signed assurance | Browser enrolled two credentials with virtual internal/USB authenticators. Tested passwordless sign-in, password-plus-passkey completion, rename, foreign-account and CSRF denial, replay, different and expired challenges, removal and signed ACR/AMR/authentication time. |
+| Recovery concurrency, regeneration and step-up | One recovery code succeeded once across concurrent contexts, while recovery assurance was rejected on nine sensitive routes and silent OAuth. Browser passkey step-up downloaded account data and rotated CSRF. Regeneration retired earlier codes and exposed new codes once. |
+| Factor cancellation, replacement and last-factor preservation | Browser canceled TOTP setup, replaced the authenticator, removed it with a passkey still available, and could not remove the last credential. |
+| Six viewports, themes, keyboard and titles | Captured and reviewed before and after views at 1920, 1440, 1024, 768, 390 and 320 px. Checked light and dark, no horizontal overflow, keyboard navigation and titles. Axe reported zero violations on the smallest dark and wide light security overview. |
+| Signup, password reset and service recovery | Simulated email OTP signup and single-use proof, password reset that preserved MFA, and fail-closed health/auth responses during Redis or MongoDB disconnection. Reconnection restored health. |
+
+The earlier attempts surfaced test locators that disagreed with the rendered Console field names and an unauthenticated fixture used for a foreign-account assertion. The final runner waited for the actual redirect input, established the foreign session explicitly and passed those checks. Previous phase runners had already been removed. This re-audit rebuilt the listed regression scenarios and used the actual example applications. [Requirement matrix](FEATURE_COMPLETENESS_MATRIX.md)
+
+Exact main commands used the Node 24 executable. From `backend`, run `node .reaudit.mjs --before` for the original UI capture and `node .reaudit.mjs` for the final suite. From `frontend`, run `node ./node_modules/eslint/bin/eslint.js .` and `node ./node_modules/vite/bin/vite.js build`. `node --check` passed on 96 backend and example JavaScript files, `git diff --check` passed, and `npm audit --json` reported zero known vulnerabilities in backend, frontend and examples. The runner, synthetic key files, screenshots and disposable services were removed after verification.
+
+Production TLS and CSP, physical authenticators and real mobile browsers, live SMTP and Cloudinary, replica-set failover, multi-instance production key rollout, and formal conformance were outside this run. [Re-audit](PHASE_8_9_10_AUDIT.md) · [UI verification](UI_UX_AUDIT.md)
+
+## Combined Phase 8, 9 and 10 regression
+
+The combined runner reported **14 passes, zero failures and zero skips**, counting 13 scenarios and their parent suite. It ran on Node.js 24.23.0 LTS with an isolated MongoDB 8.0.18 replica-set database and Redis 8.12.1 namespace, mock SMTP and password screening, and synthetic accounts and keys. Chromium used the production frontend build and exercised the confidential Express example and public SPA as independent clients.
+
+| Executed scenario | Observed result |
+| --- | --- |
+| OIDC and SSO | Discovery, public JWKS verification, UserInfo, two-client consent isolation and incremental consent passed. Two concurrent exchanges for the same authorization code produced one success. |
+| Connected Applications and refresh | Cross-account revocation was denied. Revocation blocked UserInfo, a different client could not revoke the token, and reusing a rotated refresh token retired that token family. |
+| Account switch and central logout | Switching required new authentication and preserved relying-party state. RP-Initiated Logout rejected an unregistered redirect and ended the matching central browser session without removing the independently authorized grant. |
+| Real examples | Chromium signed in via the confidential app and then via the SPA popup using SSO. Both verified signed tokens and retrieved UserInfo. The confidential application's local sign-out left the central session active. |
+| Registration and recovery | Email OTP and one-use signup proof supported registration with optional profile fields. Password reset invalidated sessions and left enrolled MFA in place. |
+| TOTP and challenge controls | Enrollment verified the code and stored the secret encrypted. Cross-account enrollment, pre-MFA account access, an expired challenge, wrong origin and TOTP replay were rejected. |
+| Recovery and step-up | Concurrent use of the same recovery code produced one success. The recovery session could not regenerate codes or authorize an MFA OIDC request. Password plus a fresh TOTP rotated the session credential and CSRF token, and signed ID Tokens carried the verified `acr`, `amr` and `auth_time`. Removing the last authenticator was rejected. |
+| Passkeys and UI | Chromium's virtual authenticator enrolled a discoverable credential, signed in without a password, completed password-plus-passkey login and verified a sensitive account export. The mobile security screen fit the viewport and axe reported zero violations on that screen. Recovery codes were shown once in the browser workflow and auth left no items in local or session storage. |
+| Dependency failure | Disconnecting Redis or MongoDB made applicable health and authentication endpoints fail closed. Reconnecting restored readiness. |
+
+The first expanded tests identified a missing `amr` claim mapping and an Origin failure on the confidential example's same-origin logout form. The implementation now maps the provider's authenticated methods to `openid` and uses the same-origin referrer policy on the example so its exact Origin check works for browser submissions. Both behaviors passed the rerun.
+
+The runner, source checks, lint and build used the Node.js 24 LTS executable. From `backend`, the temporary suite ran with `node .combined-verify.mjs`, and `node --check` passed on all 92 backend source files. From `frontend`, `node ./node_modules/eslint/bin/eslint.js .` and `node ./node_modules/vite/bin/vite.js build` passed. The examples passed `node --check confidential-web-app/server.js` and `node --check public-spa/main.js`. `npm audit --json` returned zero known vulnerabilities in `backend`, `frontend` and `examples`. The runner, browser screenshot and isolated verification services were removed after use.
+
+Source review covered production origin and cookie settings, secret key separation, account-version checks and factor retention, grant eligibility and no-store responses. Physical security keys, native mobile browsers, a public HTTPS ingress, production SMTP and Cloudinary, fleet-wide failover and coordinated signing-key rollover were outside this run. The previous phase runners had already been removed. This run recreated the listed regression scenarios. OpenID conformance and a production policy for total factor loss remain open. [Production controls](SECURITY.md) · [Assurance policy](docs/AUTHENTICATION_ASSURANCE.md)
+
 ## Phase 8 OpenID Connect
 
 The final runner reported **12 passes, zero failures and zero skipped cases**, counting 11 scenarios and their parent suite. It used the official Node.js 24.23.0 LTS Windows binary, isolated MongoDB 8.0.18 and Redis 8.12.1, synthetic accounts and clients, simulated SMTP and password screening, and Chromium against the production Identra frontend build.

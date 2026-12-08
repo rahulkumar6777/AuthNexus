@@ -1,0 +1,42 @@
+.security-group { margin-top: 24px; }
+.security-group h2 { color: var(--ink); font-size: 16px; font-weight: 650; }
+.security-rows { margin-top: 9px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.security-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) minmax(0, max-content) 17px; gap: 13px; align-items: center;
+    color: var(--ink); padding: 13px 15px; min-height: 66px; }
+.security-row + .security-row { border-top: 1px solid var(--line); }
+.security-row:hover { background: var(--subtle); }
+.security-row:focus-visible { outline-offset: -3px; }
+.security-row-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; background: var(--subtle); color: var(--accent); }
+.security-row-copy { display: grid; gap: 3px; overflow-wrap: anywhere; }
+.security-row-copy strong { font-size: 14px; font-weight: 650; }
+.security-row-copy small, .security-row-status { color: var(--muted); font-size: 12px; line-height: 1.45; }
+.security-row-status { grid-column: 3; max-width: 22ch; text-align: right; }
+.security-row-arrow { grid-column: 4; color: var(--accent); }
+.settings-back { display: inline-flex; align-items: center; gap: 5px; margin-bottom: 14px; color: var(--accent); font-size: 13px; }
+.settings-back:hover { text-decoration: underline; }
+.security-form { max-width: 560px; }
+.security-management { display: grid; gap: 16px; }
+.security-management h2 { font-weight: 650; }
+.security-management p { line-height: 1.55; }
+.security-method-list { border-top: 1px solid var(--line); }
+.security-method-list li { min-width: 0; }
+.security-method-list li span { overflow-wrap: anywhere; }
+.security-method-list .settings-actions { margin-block: 0; }
+.security-setup { padding: 16px; border: 1px solid var(--line); border-radius: 12px; }
+.security-setup .mfa-qr { margin-block: 6px; }
+.security-setup details summary { cursor: pointer; color: var(--accent); }
+.security-setup .mfa-secret { display: block; margin-top: 10px; }
+.security-permissions { display: grid; gap: 8px; }
+.security-permissions li { border-bottom: 1px solid var(--line); padding: 6px 0 11px; }
+.security-permissions small { display: block; margin-top: 3px; color: var(--muted); }
+.connection-logo { object-fit: cover; border-radius: 8px; }
+.connection-row-logo .connection-logo { display: block; width: 100%; height: auto; aspect-ratio: 1; }
+.recovery-code-display { max-width: 840px; }
+@media (max-width: 600px) {
+    .security-row { grid-template-columns: 30px minmax(0, 1fr) 16px; gap: 5px 10px; padding: 11px 10px; }
+    .security-row-icon { width: 30px; height: 30px; grid-row: 1 / span 2; }
+    .connection-row-logo { grid-row: 1 / span 2; }
+    .security-row-arrow { grid-column: 3; grid-row: 1 / span 2; }
+    .security-row-status { grid-column: 2; grid-row: 2; text-align: left; }
+    .security-method-list li { gap: 8px; }
+}

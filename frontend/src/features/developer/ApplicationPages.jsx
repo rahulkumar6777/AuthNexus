@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronRight, Copy, Plus } from "lucide-react";
-import { Link, NavLink, Route, Routes, useNavigate, useParams } from "react-router";
+import { Link, NavLink, Route, Routes, useLocation, useNavigate, useParams } from "react-router";
 import { ErrorMessage, Field, PrimaryButton } from "../../components/FormControls.jsx";
 import { formatDate } from "../account/account-format.js";
 import { useAccountAction, useUnsavedChanges } from "../account/useAccountAction.js";
 import { ConfirmAction, ConsoleNotice, ConsoleTitle, MoreResults } from "./ConsoleUi.jsx";
 import { useConsoleData, useConsolePage } from "./useConsoleData.js";
+import ApplicationIntegration from "./ApplicationIntegration.jsx";
 
 const types = {
     web: ["Web application", "A server-rendered or backend-supported app that can keep a secret."],
     spa: ["Single-page application", "A browser application using Authorization Code with PKCE."],
     native: ["Native application", "A mobile or desktop application using Authorization Code with PKCE."],
-    machine: ["Machine-to-machine", "A backend service using client credentials without user sign-in."]
+    machine: ["Machine-to-machine", "Register a backend service. Token issuance for this type is unavailable."]
 };
 const labels = {
     application_created: "Application created", application_configuration_updated: "OAuth configuration updated",
@@ -99,24 +100,10 @@ function CopyValue({ value, label }) {
     </div>;
 }
 
-function ApplicationOverview({ app }) {
-    const [discovery, setDiscovery] = useState(null);
-    useEffect(() => {
-        const controller = new AbortController();
-        fetch("/.well-known/openid-configuration", { signal: controller.signal }).then(async response => {
-            const data = response.ok ? await response.json() : null;
-            if (!controller.signal.aborted) setDiscovery(data);
-        }).catch(() => {});
-        return () => controller.abort();
-    }, []);
-    const endpoints = discovery ? [
-        ["Issuer", discovery.issuer], ["Discovery", discovery.issuer + "/.well-known/openid-configuration"],
-        ["Authorization endpoint", discovery.authorization_endpoint], ["Token endpoint", discovery.token_endpoint],
-        ["UserInfo endpoint", discovery.userinfo_endpoint], ["JWKS endpoint", discovery.jwks_uri]
-    ] : [];
+function ApplicationOverview({ app, to }) {
     return <>
         {app.applicationType === "machine" && <p className="console-banner">Machine-to-machine token issuance awaits resource-server permissions.</p>}
-        {discovery && app.applicationType !== "machine" && <p className="console-banner">Use Authorization Code with PKCE S256 and a registered callback.</p>}
+        {app.applicationType !== "machine" && <p className="console-banner">Get your endpoints and callback instructions in the <Link className="text-link" to={`${to}/integration`}>integration quickstart</Link>.</p>}
         <dl className="console-metrics">
             <div><dt>Type</dt><dd>{types[app.applicationType][0]}</dd></div>
             <div><dt>Environment</dt><dd>{capitalize(app.environment)}</dd></div>
@@ -128,11 +115,6 @@ function ApplicationOverview({ app }) {
             <ul className="application-values">{app.redirectUris.map(uri => <li key={uri}><code>{uri}</code></li>)}</ul></section>}
         {app.allowedScopes.length > 0 && <section className="console-section"><header><h2>Allowed scopes</h2></header>
             <p><code>{app.allowedScopes.join(" ")}</code></p></section>}
-        {endpoints.length > 0 && <section className="console-section"><header><h2>OpenID Connect endpoints</h2></header>
-            <dl className="application-values">{endpoints.filter(([, value]) => typeof value === "string").map(([label, value]) =>
-                <div key={label}><dt>{label}</dt><dd><CopyValue value={value} label={label} /></dd></div>
-            )}</dl>
-        </section>}
     </>;
 }
 
@@ -237,11 +219,11 @@ function Configuration({ app, organization, path, perform, reload }) {
     const change = (key, value) => setForm(previous => ({ ...previous, [key]: value }));
     return <>
         <dl className="console-metrics">
-            <div><dt>Grant types</dt><dd><code>{app.grantTypes.join(", ")}</code></dd></div>
+            <div><dt>Grant types</dt><dd>{app.applicationType === "machine" ? "Token issuance unavailable" : <code>{app.grantTypes.join(", ")}</code>}</dd></div>
             <div><dt>PKCE</dt><dd>{app.pkce ? "S256 required" : "No interactive flow"}</dd></div>
             <div><dt>Client authentication</dt><dd><code>{app.tokenEndpointAuthMethod}</code></dd></div>
         </dl>
-        {app.applicationType === "machine" ? <p>Machine-to-machine applications use the client credentials grant with no redirects or user identity scopes.</p>
+        {app.applicationType === "machine" ? <p>This registration has no redirects or user identity scopes. Client Credentials issuance requires a resource-server authorization policy.</p>
             : <form className="form-stack application-configuration" onSubmit={event => {
                 event.preventDefault();
                 setConfirmation({
@@ -385,21 +367,25 @@ function ApplicationDetail({ organization, projectId, applicationId, perform }) 
     const path = `${base}/${applicationId}`;
     const resource = useConsoleData("organizations", path);
     const to = `/console${path}`;
+    const { pathname } = useLocation();
     const canSeeActivity = organization.permissions.includes("activity");
-    const tabs = [["", "Overview"], ["credentials", "Credentials"], ["configuration", "OAuth configuration"],
+    const tabs = [["", "Overview"], ["credentials", "Credentials"], ["configuration", "OAuth configuration"], ["integration", "Integration"],
         ["branding", "Branding"], ...(canSeeActivity ? [["activity", "Activity"]] : []), ["settings", "Settings"]];
+    const tab = tabs.find(([sub]) => pathname === (sub ? `${to}/${sub}` : to))?.[1];
     return <ConsoleNotice resource={resource}>{app => {
         const context = { app, organization, path, perform, reload: resource.reload };
         return <>
             <div className="console-breadcrumb"><Link to={`/console${projectApi(organization, projectId)}`}>{app.projectName}</Link>
                 <ChevronRight size={13} aria-hidden="true" /><Link to={`/console${base}`}>Applications</Link></div>
-            <ConsoleTitle title={app.name} description={app.description || types[app.applicationType][0]} />
+            <ConsoleTitle title={app.name} browserTitle={tab && tab !== "Overview" ? `${app.name} · ${tab}` : app.name}
+                description={app.description || types[app.applicationType][0]} />
             {!app.parentActive && <p className="console-banner">The parent workspace or project is archived. This application is read-only.</p>}
             <nav aria-label="Application navigation" className="application-tabs">
                 {tabs.map(([tab, label]) => <NavLink key={tab} to={tab ? `${to}/${tab}` : to} end>{label}</NavLink>)}
             </nav>
             <Routes>
-                <Route index element={<ApplicationOverview app={app} />} />
+                <Route index element={<ApplicationOverview app={app} to={to} />} />
+                <Route path="integration" element={<ApplicationIntegration app={app} to={to} CopyValue={CopyValue} />} />
                 <Route path="credentials" element={<Credentials {...context} />} />
                 <Route path="configuration" element={<Configuration key={app.configurationVersion} {...context} />} />
                 <Route path="branding" element={<Branding {...context} />} />

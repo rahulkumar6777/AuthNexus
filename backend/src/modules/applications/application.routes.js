@@ -15,7 +15,7 @@ import * as schema from "./application.validator.js";
 export const applicationRoutes = Router({ mergeParams: true });
 const entry = Router({ mergeParams: true });
 const mutation = [checkOrigin, checkCsrf, accountLimiter("application:write", 55, 28)];
-const recent = [...mutation, requireRecent];
+const recent = [...mutation, requireRecent()];
 const secret = [...recent, accountLimiter("application:credentials", 20, 8)];
 const picture = [...mutation, accountLimiter("application:logo", 15, 5)];
 

@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, ChevronDown, Plus } from "lucide-react";
 import { Link } from "react-router";
 import { ErrorMessage, Field } from "../../components/FormControls.jsx";
+import { usePageTitle } from "../../components/usePageTitle.js";
+import FactorFields from "../auth/components/FactorFields.jsx";
+import { factorFrom, factorMethod } from "../auth/services/factorFields.js";
 
 export function ConsoleNotice({ resource, children }) {
     if (resource.error) return <div className="console-empty"><ErrorMessage message={resource.error.message} />
@@ -10,7 +13,8 @@ export function ConsoleNotice({ resource, children }) {
     return children(resource.data);
 }
 
-export function ConsoleTitle({ title, description, children }) {
+export function ConsoleTitle({ title, description, children, browserTitle = title }) {
+    usePageTitle(browserTitle);
     return <header className="console-title"><div><h1>{title}</h1>{description && <p>{description}</p>}</div>{children}</header>;
 }
 
@@ -49,7 +53,9 @@ export function ConfirmAction({ action, onClose, perform }) {
     const running = useRef(false);
     const [pending, setPending] = useState(false);
     const [error, setError] = useState("");
-    const [needsPassword, setNeedsPassword] = useState(false);
+    const [verification, setVerification] = useState(null);
+    const [selected, setSelected] = useState("");
+    const method = factorMethod(verification ?? [], selected);
     useEffect(() => {
         if (!dialog.current.open) dialog.current.showModal();
     }, []);
@@ -59,19 +65,22 @@ export function ConfirmAction({ action, onClose, perform }) {
         if (running.current) return;
         running.current = true;
         const form = event.currentTarget;
-        const password = needsPassword ? new FormData(form).get("password") : undefined;
+        const values = new FormData(form);
+        const password = form.elements.password ? values.get("password") : undefined;
+        const factor = factorFrom(values, verification ?? [], selected);
         setPending(true);
         setError("");
         try {
             const result = await perform(action.path, {
                 method: action.method ?? "POST", data: action.data, ...(action.scope ? { scope: action.scope } : {})
-            }, password);
+            }, password, factor);
             action.onDone?.(result);
             dialog.current?.close();
         } catch (failure) {
-            if (failure.code === "REAUTH_REQUIRED") setNeedsPassword(true);
+            if (failure.code === "REAUTH_REQUIRED") setVerification(failure.methods ?? []);
             setError(failure.message);
             if (form.elements.password) form.elements.password.value = "";
+            if (form.elements["factor-code"]) form.elements["factor-code"].value = "";
         } finally {
             running.current = false;
             setPending(false);
@@ -83,13 +92,15 @@ export function ConfirmAction({ action, onClose, perform }) {
         <h2 id="developer-confirm-title">{action.title}</h2>
         <p>{action.description}</p>
         <form className="form-stack" onSubmit={submit}>
-            {needsPassword && <Field label="Current password" id="developer-password">
+            {verification && method !== "passkey" && (!verification.length || method) && <Field label="Current password" id="developer-password">
                 {attributes => <input {...attributes} type="password" name="password" autoComplete="current-password" autoFocus required />}
             </Field>}
+            {verification && <FactorFields methods={verification} selected={selected} onSelect={setSelected} disabled={pending} />}
             <ErrorMessage message={error} />
             <div className="console-actions">
                 <button type="button" className="secondary-button" disabled={pending} onClick={() => dialog.current.close()}>Cancel</button>
-                <button type="submit" className={action.danger ? "secondary-button danger-button" : "secondary-button"} disabled={pending}>
+                <button type="submit" className={action.danger ? "secondary-button danger-button" : "secondary-button"}
+                    disabled={pending || (Boolean(verification?.length) && !method)}>
                     {pending ? "Working…" : action.label}
                 </button>
             </div>

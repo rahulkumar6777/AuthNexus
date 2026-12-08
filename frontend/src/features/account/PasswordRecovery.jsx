@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useForm, useWatch } from "react-hook-form";
 import AuthLayout from "../../components/AuthLayout.jsx";
+import { usePageTitle } from "../../components/usePageTitle.js";
 import { ErrorMessage, Field, PasswordField, PrimaryButton } from "../../components/FormControls.jsx";
 import { sessionApi } from "../auth/services/sessionApi.js";
 import { signupApi } from "../auth/services/signupApi.js";
@@ -23,6 +24,7 @@ export function NewPasswordFields({ form }) {
 
 export default function PasswordRecovery() {
     const [step, setStep] = useState("email");
+    usePageTitle(step === "done" ? "Password reset" : "Reset your password");
     const [email, setEmail] = useState("");
     const [challenge, setChallenge] = useState(null);
     const [proof, setProof] = useState(null);

@@ -1,0 +1,17 @@
+# Multi-factor authentication
+
+Configure `MFA_ENCRYPTION_KEY` as a dedicated random 32-byte hex key on every backend instance. A blank value disables enrollment and passwordless sign-in. New sign-ins and fresh factor proofs for enrolled accounts fail closed if the MFA configuration is missing. Keep the key separate from the database and its backups. The current implementation has no online TOTP re-encryption workflow. Restoring enrolled TOTP factors requires the matching key.
+
+Password verification for an enrolled account returns `202` and sets a short-lived, HttpOnly, host-only, SameSite=Strict pending cookie. It carries a random handle whose HMAC digest is stored in MongoDB. The pending cookie grants access solely to the factor challenge. Successful second-factor completion consumes the challenge and creates an ordinary session in the same transaction. A separate browser cookie is used for discoverable passkey challenges. Challenges expire in five minutes, allow five counted requests and are subject to shared Redis IP quotas and an account-wide verification quota. Cancellation invalidates the pending challenge. Regular session and OAuth middleware require the full authentication session.
+
+| MongoDB collection | Contents and indexes |
+| --- | --- |
+| `mfafactors` | Factors by account and type, a unique TOTP factor per account, and globally unique WebAuthn credential IDs. Each account supports up to ten passkeys. TOTP secrets use AES-256-GCM with account and purpose binding. |
+| `mfachallenges` | Short-lived enrollment, password completion, passwordless and step-up requests. Subject and session version are bound where applicable. Indexed account lookups support deletion, and TTL handles cleanup after explicit expiry. |
+| `mfabackupcodes` | Account-bound HMAC lookup values and a used timestamp, indexed by account and usage. Plaintext codes exist only in the enrollment or regeneration response. |
+
+The server generates TOTP secrets and renders QR codes locally. The authenticator uses a six-digit code on a 30-second time step. Verification accepts the neighboring time step to allow for clock skew and atomically advances the last accepted step. The enrollment code is consumed as the first accepted step. A login or step-up immediately afterward may require the next code. Enrollment remains uncommitted until verification succeeds. [RFC 6238](https://www.rfc-editor.org/rfc/rfc6238.html)
+
+Adding, replacing or removing a factor and regenerating recovery codes invalidate active central sessions and the account generation bound to older OAuth grants. Require fresh authentication, including an enrolled factor for accounts with MFA. Recent password-plus-recovery-code authentication can enroll a replacement. Factor removal and code regeneration require a fresh authenticator or passkey. Keep at least one device-based factor enrolled. Essential notices are sent after commit and use an event-specific atomic cooldown. A mail failure leaves the completed operation intact.
+
+Configure production HTTPS, proxy and application `no-store` policies before enabling the feature. The Account Center needs `img-src 'self' blob:` for its locally generated QR image. Exclude factor endpoints and their inputs and outputs from tracing, session replay software and analytics. [Authentication assurance](AUTHENTICATION_ASSURANCE.md) · [Recovery policy](ACCOUNT_RECOVERY_POLICY.md)

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import AuthLayout from "../../components/AuthLayout.jsx";
+import { usePageTitle } from "../../components/usePageTitle.js";
 import { ErrorMessage, PrimaryButton } from "../../components/FormControls.jsx";
 import { useAccountAction } from "../account/useAccountAction.js";
 import { formatDate } from "../account/account-format.js";
@@ -10,6 +11,7 @@ import { DeveloperTerms } from "./ConsoleUi.jsx";
 import { forgetInvitation, getInvitation } from "./invitation-state.js";
 
 export default function InvitationPage() {
+    usePageTitle("Workspace invitation");
     const navigate = useNavigate();
     const action = useAccountAction();
     const [state, setState] = useState({ loading: true });

@@ -2,9 +2,11 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { Activity, ChevronRight, Folder, LayoutGrid, Mail, Settings2, Users } from "lucide-react";
 import { Link, NavLink, Route, Routes, useNavigate, useParams } from "react-router";
 import { Field, ErrorMessage, PrimaryButton } from "../../components/FormControls.jsx";
+import { usePageTitle } from "../../components/usePageTitle.js";
 import { sessionApi } from "../auth/services/sessionApi.js";
 import { useAccountAction } from "../account/useAccountAction.js";
 import { ConfirmAction, ConsoleNotice, ConsoleTitle, DeveloperTerms, WorkspaceSwitcher } from "./ConsoleUi.jsx";
+import { confirmIdentity } from "../auth/services/passkeys.js";
 import { useConsoleData } from "./useConsoleData.js";
 import { ActivityPage, InvitationsPage, MembersPage, Overview, ProjectsPage, ProjectDetail, SettingsPage } from "./WorkspacePages.jsx";
 import { ApplicationList, ApplicationRoute } from "./ApplicationPages.jsx";
@@ -189,6 +191,7 @@ export default function DeveloperConsole() {
     const sessionRequest = useRef(null);
     const dark = useSyncExternalStore(subscribeTheme, () => window.matchMedia(mediaQuery).matches);
     const identity = useConsoleData("developer", auth ? "/me" : null, auth?.user.userId);
+    usePageTitle(auth && identity.data ? null : "Developer Console");
 
     const refresh = useCallback(async () => {
         sessionRequest.current?.abort();
@@ -237,14 +240,12 @@ export default function DeveloperConsole() {
         return () => window.clearTimeout(timer);
     }, [expiresAt, refresh]);
 
-    const perform = (path, options, password) => {
+    const perform = (path, options, password, factor) => {
         const task = async () => {
             let csrfToken = auth.csrfToken;
             try {
-                if (password !== undefined) {
-                    const result = await sessionApi.authenticated("/reauthenticate", {
-                        method: "POST", data: { currentPassword: password }, csrfToken
-                    });
+                if (password !== undefined || factor) {
+                    const result = await confirmIdentity(csrfToken, password, factor);
                     csrfToken = result.csrfToken;
                     setAuth(current => current ? { ...current, csrfToken } : current);
                     channel.current?.postMessage("changed");

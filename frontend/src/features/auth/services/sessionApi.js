@@ -28,13 +28,18 @@ async function request(path, { method = "GET", data, csrfToken, signal, raw, dow
             ? retryAfter ? `Too many requests. Try again in ${retryAfter} seconds.` : "Too many requests. Try again later."
             : !result ? "Identra is temporarily unavailable. Please try again."
                 : result.message;
-        throw Object.assign(new Error(message), { status: response.status, retryAfter, code: result?.code, fields: result?.errors });
+        throw Object.assign(new Error(message), { status: response.status, retryAfter, code: result?.code,
+            fields: result?.errors, methods: result?.methods });
     }
     return result.data;
 }
 
 export const sessionApi = {
     login: data => request("/login", { method: "POST", data }),
+    verifyFactor: data => request("/mfa/verify", { method: "POST", data }),
+    passkeyOptions: data => request("/mfa/passkey/options", { method: "POST", data }),
+    mfaConfig: () => request("/mfa/config"),
+    cancelFactor: () => request("/mfa/cancel", { method: "POST", data: {} }),
     me: signal => request("/me", { signal }),
     list: signal => request("/sessions", { signal }),
     change: (path, csrfToken, method = "POST") => request(path, { method, csrfToken }),

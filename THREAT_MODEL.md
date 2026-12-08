@@ -88,6 +88,15 @@ The authenticated account and the requested organization cross separate trust bo
 | Secret leakage | Separate key file, HMAC-derived record lookup keys, encrypted state, opaque tokens and log minimization | Protect signing and state keys, MongoDB backups and operational debugging. |
 | Dependency failure | Shared fail-closed Redis admission and MongoDB authorization reads | After a partial failure a valid code can be spent without a token response. Plan recovery and failover monitoring. |
 
-## Further protocol scope
+## Single sign-on and factors
 
-When those endpoints exist, verify exact redirect-URI matching, Authorization Code with PKCE, issuer and audience validation, nonce, signing key rotation, client authentication, token replay defenses, and session revocation against the protocol requirements. [RFC 9700](https://www.rfc-editor.org/rfc/rfc9700.html) · [OpenID Connect Core](https://openid.net/specs/openid-connect-core-1_0.html)
+| Threat | Current controls | Residual boundary |
+| --- | --- | --- |
+| Account substitution across relying parties | Interactions show only a current authenticated account, bind that account and browser session to the provider interaction, and require fresh proof on account switch. | Returning to a stale interaction may require restarting it at the relying party. |
+| Consent reuse across clients or accounts | Separate grant ownership, explicit incremental consent, validated scopes, one-use interaction claim and owner-only revocation. | Relying parties may retain data and their own authenticated sessions after revocation. |
+| Password compromise or reset bypass | Password produces a pending challenge on enrolled accounts. Factor completion consumes it transactionally before session issuance. | TOTP and recovery codes can be phished. Recovery codes are single-use and reduce available assurance. |
+| Factor replay or theft | TOTP replay tracking, one-time HMAC-protected recovery codes, verified WebAuthn origin, RP ID and user verification, explicit expiry and bound challenges. | Compromise of both MongoDB and the MFA encryption key endangers enrolled TOTP. An RP hostname change may require passkey reenrollment. |
+| Misleading security status or credential management | The MFA status endpoint separates enforced password policy from enrolled factors. Credential rename is account-owned and CSRF-protected. Factor setup cancellation removes the pending challenge while preserving the existing factor. | Device type describes the observed WebAuthn credential class. It cannot identify a specific authenticator device or establish physical possession. |
+| Stale assurance on privileged operations | Central `amr` and `authTime` govern step-up, OAuth rechecks assurance, and factor changes advance session generation. | Govern which relying-party operations require particular assurance values. |
+| Lockout or service unavailability | Redis quotas, bounded deadlines, durable MongoDB challenges, transaction rollback, separate essential notices and fail-closed authentication. | Exercise production failover, clock drift, proxy isolation and controlled recovery of the MFA key. |
+| Recovery code disclosure | Fresh codes render in the authorized one-time view, and disclosure clears on navigation. Ordinary reads return counts and issuance metadata. | Explicit copy and download move recovery material into the user's clipboard or files. Their storage and onward sharing are outside Identra's control. |

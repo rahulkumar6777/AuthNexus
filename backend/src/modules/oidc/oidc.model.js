@@ -22,5 +22,7 @@ const schema = new mongoose.Schema({
 schema.index({ kind: 1, uidHash: 1 });
 schema.index({ grantHash: 1, kind: 1 });
 schema.index({ accountId: 1, kind: 1 });
+schema.index({ accountId: 1, kind: 1, clientId: 1, createdAt: -1 });
+schema.index({ accountId: 1, kind: 1, _id: -1 });
 
 export default mongoose.model("OidcRecord", schema, "oidc_records");

@@ -5,7 +5,7 @@ export const scopes = [
     { name: "profile", description: "Basic profile information such as display name. Sensitive attributes require separate policy." },
     { name: "email", description: "Email address and verification status." },
     { name: "phone", description: "Phone number and verification status, when available." },
-    { name: "offline_access", description: "Allow requesting refresh tokens subject to future consent and policy." }
+    { name: "offline_access", description: "Allow the application to request refresh tokens with the user’s consent." }
 ];
 
 export const isPublicClient = type => type === "spa" || type === "native";

@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router"
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import AuthLayout from "./components/AuthLayout.jsx";
+import { usePageTitle } from "./components/usePageTitle.js";
 import EmailStep from "./features/auth/components/EmailStep.jsx";
 import VerificationStep from "./features/auth/components/VerificationStep.jsx";
 import ProfileStep from "./features/auth/components/ProfileStep.jsx";
@@ -28,7 +29,7 @@ export default function App() {
     if (pathname === "/forgot-password") return <PasswordRecovery />;
     if (pathname === "/invitation") return <InvitationPage />;
     if (pathname.startsWith("/oidc/interaction/")) {
-        return <Routes><Route path="/oidc/interaction/:uid" element={<OidcInteraction />} /></Routes>;
+        return <Routes><Route path="/oidc/interaction/:uid" element={<OidcInteraction key={pathname} />} /></Routes>;
     }
     if (pathname === "/console" || pathname.startsWith("/console/")) {
         return <Suspense fallback={<p role="status" className="account-status">Loading Developer Console…</p>}><DeveloperConsole /></Suspense>;
@@ -39,6 +40,8 @@ export default function App() {
 
 function Signup() {
     const { pathname, search } = useLocation();
+    usePageTitle(pathname === verifyPath ? "Verify your email" : pathname === profilePath ? "Set up your account" :
+        pathname === successPath ? "Account created" : "Create an account");
     const navigate = useNavigate();
     const oidc = useRef(oidcContinuation(search));
     const [challenge, setChallenge] = useState(null);

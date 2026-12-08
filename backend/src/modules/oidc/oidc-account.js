@@ -4,7 +4,7 @@ import { eligibleAccount, versionQuery } from "../sessions/session.service.js";
 
 export const subjectPattern = /^[a-f0-9-]{36}$/;
 const baseClaims = {
-    openid: ["sub"],
+    openid: ["sub", "acr", "amr"],
     profile: ["name", "given_name", "family_name", "preferred_username", "locale", "zoneinfo", "updated_at"],
     email: ["email", "email_verified"],
     phone: ["phone_number", "phone_number_verified"],

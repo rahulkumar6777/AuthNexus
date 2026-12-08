@@ -6,4 +6,6 @@ The file contains `activeKid`, `cookieKey`, `stateKey` and a `keys` array of RSA
 
 For routine signing-key rotation, generate a new JWK offline, add it to the existing key list, keep the current cookie and state keys, and coordinate the activation of the new `activeKid`. Keep the previous JWK available during the overlap, at least until affected ID tokens and relying-party JWKS caches expire. The installed provider accepts private RSA JWKs in this interface and projects their public components into JWKS. Protect retired private JWKs during the overlap. Verify the new signer and published keys in staging with real relying parties.
 
+The isolated re-audit started a second provider with an updated signer and unchanged state and cookie keys. The second process consumed a code issued by the first one and signed with the new key. A verifier checked tokens from both signers against public JWKS during the overlap. [Executed checks](../SECURITY_TEST_REPORT.md)
+
 If a signing key is compromised, remove it and coordinate relying-party cache refresh and reauthentication. Rotating the state or cookie key on its own breaks existing stored protocol state or browser cookies. A deliberate state-key incident recovery needs coordinated grant and session invalidation. A KMS or HSM-backed signing integration and managed rotation workflow remain production operations work.

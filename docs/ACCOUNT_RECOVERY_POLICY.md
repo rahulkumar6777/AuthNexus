@@ -1,0 +1,7 @@
+# Password and MFA recovery
+
+Email recovery resets the password using a purpose-bound mailbox proof. It invalidates older account sessions and OAuth grants without removing the account's factors. The next password login still requires an enrolled authenticator, passkey or unused recovery code.
+
+The first MFA enrollment generates eight random, 128-bit one-time recovery codes. Store them offline. The account screen shows remaining counts and discloses plaintext only when codes are issued. Identra validates a code after successful password verification. One concurrent request can consume it. Its session supports enrolling a replacement factor and has a distinct recovery assurance. OAuth issuance and sensitive operations require fresh authenticator or passkey verification. Recovery-code use and generation are essential security events.
+
+If an authenticator or passkey is lost, use another enrolled factor or a backup code. Verify the replacement, sign in again and use the new factor before removing the lost device or regenerating recovery codes. The last enrolled device-based factor can only be replaced in place or removed after a second has been enrolled. When every enrolled method and backup code is lost, the current self-service flow cannot restore the account. An assisted recovery workflow needs a separate verified identity policy before rollout. [MFA architecture](MFA_ARCHITECTURE.md)

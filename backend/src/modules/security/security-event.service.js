@@ -42,7 +42,11 @@ const descriptions = {
     account_deleted: "Your Identra account was deleted. All existing sessions were signed out.",
     application_secret_generated: "A client secret was generated for an application in your Identra workspace.",
     application_secret_rotated: "A client secret was replaced for an application in your Identra workspace.",
-    application_secret_revoked: "A client secret was revoked for an application in your Identra workspace."
+    application_secret_revoked: "A client secret was revoked for an application in your Identra workspace.",
+    mfa_factor_added: "An authentication method was added or replaced. Existing sessions were signed out.",
+    mfa_factor_removed: "An authentication method was removed. Existing sessions were signed out.",
+    mfa_backup_regenerated: "New recovery codes were generated. Previous codes are invalid and existing sessions were signed out.",
+    mfa_backup_used: "A one-time recovery code was used to sign in to your Identra account."
 };
 
 export const notifySecurityEvent = async (user, category, resourceId) => {

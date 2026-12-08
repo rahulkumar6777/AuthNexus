@@ -20,6 +20,7 @@ const health = /^\/health\/?$/i;
 const login = /^\/auth\/login\/?$/i;
 const signup = /^\/auth\/(?:signup(?:\/|$)|register\/?$)/i;
 const recovery = /^\/auth\/(?:password(?:\/|$)|reauthenticate\/?$)/i;
+const mfa = /^\/auth\/mfa(?:\/|$)/i;
 const auth = /^\/auth(?:\/|$)/i;
 const account = /^\/account(?:\/|$)/i;
 const developer = /^\/(?:developer|organizations|invitations)(?:\/|$)/i;
@@ -39,6 +40,7 @@ const writeLimits = [
     [login, limiter("login", 100, 10)],
     [signup, limiter("signup", 100, 10)],
     [recovery, limiter("recovery", 100, 10)],
+    [mfa, limiter("mfa", 100, 10)],
     [auth, limiter("auth-write", 100, 10)],
     [account, limiter("account-write", 100, 10)],
     [developer, limiter("developer-write", 100, 10)]

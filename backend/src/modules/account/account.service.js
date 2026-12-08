@@ -1,5 +1,6 @@
 import User from "../users/user.model.js";
 import OidcRecord from "../oidc/oidc.model.js";
+import { BackupCode, MfaChallenge, MfaFactor } from "../mfa/mfa.model.js";
 import { serializeUser } from "../users/user.serializer.js";
 import { authTransaction, invalidateAccountSessions, lockSessionAccount } from "../sessions/session.service.js";
 import AuthSession from "../sessions/session.model.js";
@@ -117,6 +118,9 @@ export async function confirmAccountDeletion(auth, token) {
         await AuthSession.deleteMany({ userId: user.userId }, { session });
         await AccountChallenge.deleteMany({ userId: user.userId }, { session });
         await deleteAccountAvatar(user.userId, session);
+        await MfaFactor.deleteMany({ userId: user.userId }, { session });
+        await MfaChallenge.deleteMany({ userId: user.userId }, { session });
+        await BackupCode.deleteMany({ userId: user.userId }, { session });
         const identity = await User.findOne({ userId: user.userId }).select("+oidcSubject").session(session);
         if (identity?.oidcSubject) await OidcRecord.deleteMany({ accountId: identity.oidcSubject }, { session });
         await SecurityEvent.deleteMany({ userId: user.userId }, { session });
@@ -132,6 +136,9 @@ export async function confirmAccountDeletion(auth, token) {
 export const publicEvents = [
     "login_succeeded", "login_failed", "login_lockout", "session_created", "session_revoked",
     "logout", "logout_all", "logout_others", "session_rotated", "reauthenticated",
+    "oauth_sign_in", "oauth_consent_granted", "oauth_consent_updated", "oauth_consent_denied", "oauth_verification_failed",
+    "oauth_access_revoked", "oauth_access_revoked_all",
+    "mfa_factor_added", "mfa_factor_removed", "mfa_backup_used", "mfa_backup_regenerated", "mfa_passkey_renamed",
     "password_changed", "password_reset", "email_changed", "notice_suspicious_login"
 ];
 

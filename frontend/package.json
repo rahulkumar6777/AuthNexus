@@ -12,6 +12,7 @@
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",
     "@hookform/resolvers": "^7.0.12",
+    "@simplewebauthn/browser": "^14.0.0",
     "i18n-iso-countries": "^7.14.0",
     "lucide-react": "^1.89.0",
     "react": "^19.3.1",

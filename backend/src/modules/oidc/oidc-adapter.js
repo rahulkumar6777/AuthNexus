@@ -40,13 +40,27 @@ export function authorityFor(client, auth) {
     };
 }
 
-async function usableGrant(record) {
+export async function usableGrant(record) {
     if (!record || record.revokedAt) return false;
     const client = await resolveClientConfiguration(record.clientId, { secrets: false });
     if (!client || client.applicationType === "machine" || client.configurationVersion !== record.version ||
         client.organizationEpoch !== record.organizationEpoch || client.projectEpoch !== record.projectEpoch) return false;
     const user = await User.exists({ oidcSubject: record.accountId, ...eligibleAccount, ...versionQuery(record.sessionVersion) });
     return Boolean(user);
+}
+
+export function grantPayload(record) {
+    return decode(record._id, record.sealed);
+}
+
+export async function findAuthorizedGrant(provider, accountId, clientId) {
+    if (!accountId || !clientId) return undefined;
+    const matches = OidcRecord.find({ kind: "Grant", accountId, clientId, revokedAt: null, expiresAt: expires() })
+        .sort({ createdAt: -1 }).lean().cursor();
+    for await (const row of matches) {
+        if (await usableGrant(row)) return provider.Grant.find(grantPayload(row).jti);
+    }
+    return undefined;
 }
 
 async function retireGrant(grantHash) {
