@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node --test",
+    "test": "node --test ./test/signup.test.js",
     "mail:check": "node ./src/modules/mail/mail.check.js",
     "dev": "nodemon ./src/server.js",
     "start": "node ./src/server.js"
