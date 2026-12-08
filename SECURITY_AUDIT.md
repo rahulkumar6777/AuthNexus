@@ -2,6 +2,17 @@
 
 ## Summary
 
+### Redis quotas and Cloudinary pictures
+
+The final local run reported 10 passes, including the parent suite, with zero failures and zero skipped cases. Verification used Node.js 26.12.1, Redis 8.12.1 and a MongoDB 8.0.18 replica set on loopback. Cloudinary upload, download and deletion responses, email delivery and password screening were simulated with synthetic accounts and images.
+
+- Two independent Node processes contended on the same Redis quota. They admitted five requests in total. Tests also verified expiry, hashed Redis key identifiers, the API and registration limits, the shared signup send/resend limit, `429` retry headers, and fail-closed behavior and recovery on Redis disconnect.
+- The signup-to-login and recovery flows passed. Password reset invalidated the preceding session. MongoDB still holds the authoritative login and proof state.
+- Avatar checks covered authenticated upload options, private server-side download signatures, owner-only access, WebP conversion, no-store responses, failed upload preservation, concurrent replacement, retryable cleanup, migration with a stable URL and cleanup after account deletion. Chromium uploaded, reloaded and removed a picture through the unmodified Account Center UI.
+- Frontend lint and production build passed. Both npm audits reported zero known vulnerabilities at verification time. Temporary test files and disposable service data were removed.
+
+The Cloudinary account was unconfigured locally, so live delivery, deletion and backup policy remain unverified. Production Redis authentication, TLS, failover and persistence also need deployment verification. [Redis production guidance](https://redis.io/docs/latest/develop/clients/nodejs/produsage/) · [Cloudinary upload API](https://cloudinary.com/documentation/image_upload_api_reference)
+
 ### Phase 6
 
 The final backend run reported 13 passes, zero failures and zero skipped cases on Node.js 26.12.1 and MongoDB 8.0.18. The runner counted 12 scenarios and their parent suite. It used a disposable loopback replica-set database, synthetic accounts and tenants, simulated SMTP and simulated password screening. Earlier phase test runners had already been removed. This run recreated signup, login, profile and recovery regression coverage within the temporary Phase 6 suite.

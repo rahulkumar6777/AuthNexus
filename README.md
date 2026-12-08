@@ -10,6 +10,8 @@ This project is currently in early development.
 
 - Node.js and Express.js — backend and REST APIs
 - MongoDB and Mongoose — database
+- Redis — shared request quotas with automatic expiry
+- Cloudinary — private profile picture storage
 - oidc-provider — OAuth 2.0 and OpenID Connect
 - Argon2id — password hashing
 - Zod — input and environment validation
@@ -41,7 +43,6 @@ oauth-platform/
     │   │   │   ├── verification.routes.js
     │   │   │   ├── verification.service.js
     │   │   │   ├── verification.validator.js
-    │   │   │   └── verification-rate-limit.model.js
     │   │   ├── users/
     │   │   ├── developers/
     │   │   ├── organizations/
@@ -60,7 +61,7 @@ oauth-platform/
 
 ## Getting Started
 
-Make sure you have a supported Node.js LTS release (22.12 or newer), npm and MongoDB installed. You can also run MongoDB using Docker.
+Make sure you have a supported Node.js LTS release (22.12 or newer) and npm. MongoDB and Redis can run locally or through Docker.
 
 ### 1. Install dependencies
 
@@ -82,6 +83,11 @@ NODE_ENV=development
 PORT=4000
 HOST=127.0.0.1
 MONGODB_URI=mongodb://127.0.0.1:27017/oauth_platform?replicaSet=rs0&directConnection=true
+REDIS_URL=redis://127.0.0.1:6379
+REDIS_KEY_PREFIX=identra
+CLOUDINARY_CLOUD_NAME=
+CLOUDINARY_API_KEY=
+CLOUDINARY_API_SECRET=
 ISSUER_URL=http://localhost:4000
 FRONTEND_URL=http://localhost:5173
 OTP_HMAC_SECRET=
@@ -116,9 +122,21 @@ docker exec identra-mongodb mongosh --eval 'rs.initiate({_id:"rs0",members:[{_id
 
 Run the second command once MongoDB is listening, then wait for `rs.status()` to show a primary. The example URI is intended for a backend running on the host. If you already have a database, back it up and plan how to migrate its data before switching. For production, use an authenticated, TLS-enabled replica set or a supported sharded cluster with reachable member hostnames. Startup checks the topology and builds the required indexes before accepting requests. Registration fails closed when transactions are unavailable.
 
-The verification collection uses MongoDB's unique `_id` index for one record per normalized email. Verification and IP counter collections both have a TTL index on `purgeAt`. Verification records are retained long enough to enforce the rolling hourly limits, while each OTP and token has its own expiration check. The User model defines unique email and user ID indexes. Older databases may still contain the retired username index and legacy profile fields.
+The verification collection uses MongoDB's unique `_id` index for one record per normalized email and a TTL index on `purgeAt`. Verification records are retained long enough to enforce hourly per-email limits, while each OTP and token has its own expiration check. The User model defines unique email and user ID indexes. Older databases may still contain the retired signup IP counter collection. Its remaining records expire through their existing TTL index.
 
-### 4. Start the backend
+### 4. Connect Redis
+
+The backend uses Redis at `redis://127.0.0.1:6379` by default. If you already run Redis there, reuse it. Otherwise you can start a local instance.
+
+```bash
+docker run -d --name identra-redis -p 127.0.0.1:6379:6379 -v identra_redis_data:/data redis:8-alpine redis-server --appendonly yes --maxmemory-policy noeviction
+```
+
+Set `REDIS_URL` to your Redis endpoint. Use a private, authenticated service with TLS (`rediss://`) for remote deployments. API replicas in the same environment must use the same endpoint, `REDIS_KEY_PREFIX` and `AUTH_HMAC_SECRET`. Use an environment-specific prefix. Keep eviction disabled for quota keys and size memory to the number of active clients and counters. A restart without restored Redis data or changing the prefix resets active quota windows. At initial cutover, switch API replicas together so old and new versions do not count requests separately.
+
+Redis applies the shared API and registration limits, signup IP limits, account and recovery request limits, and workspace invitation quotas. The limiter uses expiring keyed digests and denies requests with `503` if Redis is unavailable. MongoDB remains authoritative for sessions, login cooldowns, verification and recovery proofs, membership and audit records.
+
+### 5. Start the backend
 
 ```bash
 npm run dev
@@ -126,7 +144,7 @@ npm run dev
 
 The server should be available at `http://localhost:4000`.
 
-### 5. Check the server
+### 6. Check the server
 
 Open the following URL in your browser or Postman:
 
@@ -134,7 +152,7 @@ Open the following URL in your browser or Postman:
 GET http://localhost:4000/api/v1/health
 ```
 
-The endpoint should return the server status and MongoDB connection status once the backend foundation is set up.
+The endpoint reports MongoDB and Redis connection status and returns `503` while either dependency is disconnected.
 
 ## Email verification and registration
 
@@ -180,7 +198,13 @@ Reset and change screen new passwords through [Pwned Passwords range queries](ht
 
 Avatar uploads accept JPEG, PNG and WebP signatures within a 2 MiB input limit. The server rejects animation and images larger than 4096 pixels per side, strips metadata via re-encoding, and stores one 256 × 256 WebP per account in MongoDB. Retrieval is authorized and uncached. For public deployment, allow `blob:` alongside `'self'` in the frontend `img-src` CSP for client previews. A future object-store adapter should preserve access control, atomic ownership changes, and deletion of replaced objects.
 
-JSON export includes the approved profile fields, preferences, acceptance records, and coarse active-session details. It excludes credential and challenge digests, security event internals, abuse counters, other accounts, and avatar bytes. Account deletion immediately removes the live account, picture, sessions and account-linked challenge and activity records in a transaction. It has no grace period. The permanent user ID is never reused. Email and username values become available after deletion. Anonymous deletion audit receipts and limited quota records follow their TTLs. Deployments must define backup expiry and restoration procedures so restored backups do not silently resurrect deleted accounts.
+JSON export includes the approved profile fields, preferences, acceptance records, and coarse active-session details. It excludes credential and challenge digests, security event internals, abuse counters, other accounts, and avatar bytes. Account deletion immediately removes the live account, picture reference, sessions and account-linked challenge and activity records in a transaction. Cloudinary deletion runs through the retryable cleanup queue. The permanent user ID is never reused. Email and username values become available after deletion. Anonymous deletion audit receipts and quota records follow their TTLs. Deployments must define backup expiry and restoration procedures so restored backups do not silently resurrect deleted accounts.
+
+### Cloudinary profile pictures
+
+Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET` in the backend's `.env`. With all three blank, legacy MongoDB pictures stay readable and new uploads return `503`. Identra validates the upload, removes metadata by converting it to a 256 × 256 WebP, and uploads it as an authenticated Cloudinary image. Browsers use the existing account avatar route. That route verifies ownership and relays the image without exposing provider identifiers, credentials or signed download URLs.
+
+To move existing pictures after configuring Cloudinary, run `npm run avatars:migrate` from `backend`. Each migrated profile picture retains its existing Identra URL. A migration interrupted after some pictures have moved can be run again. Keep the backend running to process the MongoDB cleanup queue for replaced, deleted or abandoned uploads. If Cloudinary is temporarily unavailable, uploads and cloud image reads return a retryable response. Cleanup resumes after recovery. [Cloudinary Node.js SDK](https://cloudinary.com/documentation/node_integration) · [Authenticated Cloudinary assets](https://cloudinary.com/documentation/image_upload_api_reference)
 
 See the [security audit](SECURITY_AUDIT.md) for verification results and deployment risks.
 
@@ -194,7 +218,7 @@ Get the legal versions, send a code, and submit the latest code from the inbox a
 | `POST /api/v1/auth/signup/verify-otp` | `email`, `otp` as a six-character string | `200` with `data.signupToken` and `data.expiresIn` of 900 seconds. Invalid or expired codes return `400`. |
 | `POST /api/v1/auth/register` | `email`, `signupToken`, `name`, `password`, both legal versions and acknowledgements, and optional profile fields | `201` with the user profile. Invalid, expired or consumed tokens return `400`. A duplicate email after token proof returns a generic `409`. |
 
-Codes expire after five minutes. Send and resend share a 60-second cooldown and a rolling maximum of five sends per email per hour. Five incorrect guesses in a rolling hour block further guesses and sends until a guess ages out. Resending replaces the active code and preserves the incorrect-guess history. Signup endpoints apply additional shared MongoDB-backed IP limits. Send and resend share 20 requests per 15-minute window, and verify allows 40. These limits return `429` and a `Retry-After` header.
+Codes expire after five minutes. Send and resend share a 60-second cooldown and a rolling maximum of five sends per email per hour. Five incorrect guesses in a rolling hour block further guesses and sends until a guess ages out. Resending replaces the active code and preserves the incorrect-guess history. Signup endpoints apply additional shared Redis IP limits. Send and resend share 20 requests per 15-minute window, and verify allows 40. These limits return `429` and a `Retry-After` header.
 
 Send and verify use the same flow for all email addresses. Duplicate-account checks happen after mailbox proof. An SMTP failure still counts toward the send quota, and the API response stays generic. Welcome mail is attempted after registration commits. If delivery fails, the account is ready and the backend records a generic mail failure.
 

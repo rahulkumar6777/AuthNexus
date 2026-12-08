@@ -6,7 +6,7 @@ Scope is signup, password login, browser sessions, account recovery and the Acco
 
 | Method | Path | Trust decision and data |
 | --- | --- | --- |
-| GET | /api/v1/health | Public service and database readiness status |
+| GET | /api/v1/health | Public service, MongoDB and Redis readiness status |
 | GET | /api/v1/auth/legal | Public policy versions |
 | POST | /api/v1/auth/signup/send-otp | Normalizes email, consults IP and email quotas, persists OTP digest, sends email |
 | POST | /api/v1/auth/signup/resend-otp | Uses the same send controls and replaces the active challenge |
@@ -32,7 +32,8 @@ Express and CORS also handle implicit HEAD for GET routes and preflight OPTIONS.
 
 - Recovery, email change and deletion use independent purpose namespaces. Recovery binds a digest to the original email, account and session version. Email change and deletion additionally bind proofs to the current session. Transactional account locking serializes credential changes, challenge issuance and hard deletion.
 - The password screening provider receives a five-character SHA-1 prefix only. Identra checks the suffix locally. Availability and TLS trust affect the availability of password changes. During failure, existing passwords and proofs remain valid until their original expiration.
-- Avatar uploads are hostile binary input, decoded under size, pixel and parallelism limits and normalized to WebP. The avatar collection is private and retrieval requires the owning account.
+- Avatar uploads are decoded under size, pixel and parallelism limits and normalized to WebP. The owning account retrieves images through Identra. Cloudinary stores authenticated images, while MongoDB stores the reference and cleanup queue. Existing legacy MongoDB images can be migrated.
+- Redis holds transient quota counters under keyed digests. Loss or eviction of quota keys reduces request limits until the counters are rebuilt. Redis outages make regular API admission fail closed. MongoDB retains the primary authentication and account state.
 - Exports are generated on demand after fresh authentication. Deletion removes live account-linked records transactionally. Backups, outbound mail and pseudonymous short-lived abuse counters follow their own retention boundaries.
 
 - The client supplies every request value. Request validation projects strict shapes. Account status, verification timestamps, role and identifiers come from server-side logic.
@@ -52,7 +53,7 @@ Express and CORS also handle implicit HEAD for GET routes and preflight OPTIONS.
 | Tampering | Strict Zod request shapes, conditional OTP writes, unique indexes, transactional token consumption | A privileged database writer can alter trust records. Use restricted service roles and protect backups. |
 | Repudiation | Verification and legal timestamps, structured login and session events | Correlate outcomes across ingress and application telemetry while excluding credential bodies and cookies. |
 | Information disclosure | Generic verification and send messages, response allowlist, no-store on auth responses, safe SMTP failure logging | Timing, mail metadata, user profile data, trace collection, and readiness disclosure need deployment review. Duplicate conflicts are returned only after mailbox proof. |
-| Denial of service | IP/email limits, cooldown, attempt budget, body limit and bounded password hashing | Fixed IP windows, per-process registration and global counters, SMTP concurrency, database growth, and targeted lockouts need edge controls and capacity tests. |
+| Denial of service | Shared Redis request budgets, MongoDB-backed login protection, cooldown, attempt budget, body limit and bounded password hashing | Fixed-window bursts, Redis memory pressure, SMTP concurrency, database growth, and targeted lockouts need edge controls and capacity tests. |
 | Elevation of privilege | Server assigns role, status, verification timestamp and user ID. No privileged HTTP routes are mounted. | Future session and authorization middleware must enforce account status, tenant isolation, privilege boundaries and revocation. |
 
 ## Phase 6 tenant boundaries

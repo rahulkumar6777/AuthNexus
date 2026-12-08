@@ -44,6 +44,12 @@ Run tests before completing changes. Record the results in this status file or t
 - Validate the production proxy and routing configuration, distributed quotas, database access controls, SMTP deliverability, abuse monitoring and telemetry redaction.
 - Validate live password screening availability and plan legacy unverified account recovery. Keep email verification scoped to proving mailbox control.
 
+## Redis and profile picture storage
+
+- The API, registration and verification IP limits and the account, recovery and Developer Console quotas use Redis. MongoDB remains authoritative for sessions, progressive login throttling, proof consumption and tenant records. Redis unavailability returns `503` from the API admission middleware.
+- Account pictures use authenticated Cloudinary storage. Identra still checks ownership on every request and serves WebP bytes on its existing avatar route. A MongoDB cleanup queue tracks pending and orphaned provider assets. Existing MongoDB pictures remain readable and can be moved using `npm run avatars:migrate`.
+- Local verification used real Redis and MongoDB, synthetic accounts and a simulated Cloudinary transport. Live provider credentials and production Redis deployment still need verification. See the [setup instructions](README.md) and [security audit](SECURITY_AUDIT.md).
+
 ## Remaining roadmap
 
 MFA and passkeys, application registration, OAuth and OpenID Connect remain future phases.
