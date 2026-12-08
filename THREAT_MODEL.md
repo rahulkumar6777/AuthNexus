@@ -68,6 +68,16 @@ The authenticated account and the requested organization cross separate trust bo
 | Mail flooding and unbounded collection growth | Shared actor, workspace and recipient quotas, invite cooldowns, hard resource caps, bounded lists and temporary-record TTLs | Provider envelopes, reputation and service capacity need deployment monitoring. Rate limits use fixed windows and may allow bursts at boundaries. |
 | Audit modification and exposure | Safe schema and response allowlists, workspace permission checks, explicit read retention and TTL cleanup | Privileged database operators can change records. Shared workspace activity can retain a deleted account's opaque actor ID until expiry. |
 
+## Phase 7 client registration
+
+| Threat | Controls | Residual risk |
+| --- | --- | --- |
+| Cross-project or tenant access | Application IDs are resolved with authorized organization and project IDs. Sensitive writes recheck role and parent state in a transaction. | In-flight management reads can finish using their authorization snapshot. |
+| Secret leakage or replay | One-time issuance, no-store, AES-GCM with binding to the client, key IDs, explicit expiry and immediate replacement. | Compromise of both the database and encryption keys can expose active secrets. Keep backups and keys separated. |
+| Callback abuse | Strict typed URI lists, HTTPS/loopback rules, exact strings and no backend URL fetching | Open redirects can exist at a registered callback. Prove native HTTPS ownership and validate requests at the provider before public rollout. |
+| Stale managed client | Internal uncached eligibility lookup checks application and both parents. | Future protocol handlers must account for provider caching and check again before using a grant or issuing credentials. |
+| Branding abuse | Bounded decoding, authenticated upload and retrieval, separate Cloudinary asset namespace and retryable cleanup | Real provider availability, retention, image-decoder updates and operational queue capacity need review. |
+
 ## Future OAuth and OIDC scope
 
 When those endpoints exist, verify exact redirect-URI matching, Authorization Code with PKCE, issuer and audience validation, nonce, signing key rotation, client authentication, token replay defenses, and session revocation against the protocol requirements. [RFC 9700](https://www.rfc-editor.org/rfc/rfc9700.html) · [OpenID Connect Core](https://openid.net/specs/openid-connect-core-1_0.html)

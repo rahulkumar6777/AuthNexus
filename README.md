@@ -269,12 +269,17 @@ Use a MongoDB replica set. Startup initializes the collections and their indexes
 
 Set `DEVELOPER_TERMS_VERSION` and `DEVELOPER_TERMS_URL` together to require versioned developer acceptance for onboarding and ordinary workspace changes. The URL must be HTTPS. Blank values disable the extra legal gate. Use `DEVELOPER_INVITE_HOURS` (1–336) and `DEVELOPER_AUDIT_DAYS` (30–365) to change retention defaults. Production hosting must serve the SPA for `/console/*` and `/invitation`, forward `/api/v1/*` to Identra and preserve the API's no-store policy. OAuth applications will use projects as their tenant container in a future phase.
 
+## OAuth application management
+
+Open an existing project in the Developer Console and select **Applications**. Register web, single-page, native and machine-to-machine clients with separate development and production Client IDs. Owners and admins manage lifecycle and confidential credentials. Developers can register clients and update configuration and branding.
+
+Set `OAUTH_CLIENT_SECRET_KEY_ID` and `OAUTH_CLIENT_SECRET_KEYS` in the backend to enable confidential client secret generation. Generate a dedicated 32-byte hex key and map it to the active key ID in the JSON keyring. Store it with the backend's other secrets. Set the Cloudinary credentials already used by profile pictures to enable application logos. Authorization, consent and token issuance belong to the future protocol engine. See the [client architecture and API contract](OAUTH_CLIENT_ARCHITECTURE.md).
+
 ## Planned Features
 
 - Single Sign-On (SSO) across applications
 - OAuth 2.0 and OpenID Connect support
-- Application registration and OAuth client credentials
-- Redirect URI and scope management
+- Protocol enforcement of redirect URIs and scopes
 - Access, refresh and ID tokens
 - OAuth token revocation
 - Integration documentation
@@ -288,7 +293,7 @@ Set `DEVELOPER_TERMS_VERSION` and `DEVELOPER_TERMS_URL` together to require vers
 - [x] Browser session management
 - [x] Password reset and Account Center
 - [x] Developer Console, organizations and projects
-- [ ] Application registration and client management
+- [x] Application registration and client management
 - [ ] OAuth and OIDC integration
 - [ ] MongoDB persistence for OIDC data
 - [ ] Consent pages
