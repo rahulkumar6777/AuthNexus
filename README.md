@@ -159,9 +159,30 @@ Use [the backend environment example](backend/.env.example) to configure session
 
 Use one canonical HTTPS origin for the frontend and API. Set `FRONTEND_URL` to that exact origin and `TRUSTED_PROXY_CIDRS` to the immediate ingress addresses or subnets. Restrict direct network access to the backend. The ingress must overwrite `Host` and `X-Forwarded-Host` with the public host, `X-Forwarded-Proto` with `https`, and `X-Forwarded-For` with the verified client IP. Forward a single IP value. The API rejects mismatched authorities and traffic outside that trust boundary. `ISSUER_URL` remains the deployment's issuer setting.
 
-Terminate TLS at the ingress, publish HSTS on both the frontend and API, preserve auth `Cache-Control: no-store` headers, and bypass proxy caches for `/api/v1/auth`. Serve the client route fallback for `/login` and `/account`. A starting frontend CSP is `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'`. Validate it on the deployed frontend.
+Terminate TLS at the ingress, publish HSTS on both the frontend and API, preserve `Cache-Control: no-store` headers, and bypass proxy caches for `/api/v1/auth` and `/api/v1/account`. Serve the client route fallback for `/login`, `/forgot-password` and `/account/*`. A starting frontend CSP is `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'`. Validate it on the deployed frontend.
 
 See the [security audit](SECURITY_AUDIT.md) for local verification results and remaining deployment checks.
+
+## Account Center and recovery
+
+Use `/forgot-password` to reset a password with the verified inbox. A reset or signed-in password change signs out every existing device, including the one initiating the change. If the verified inbox is unavailable, recovery and email change cannot proceed. Identra sends a separate code to each inbox for email change, then requires fresh login.
+
+The [Account Center](frontend/README.md) is at `/account`. It includes profile and username editing, pictures, sign-in and security, devices, security activity, privacy, preferences and account deletion. Username and additional names are optional account settings. They are absent from signup.
+
+The User model adds a partial unique index for populated usernames. Its definition matches the earlier username index. For an existing database with manually changed indexes or legacy values, inspect the index and check for duplicates before rolling out. The implementation did not run a data migration.
+
+- Recovery endpoints under `/api/v1/auth/password` are `POST /forgot`, `/resend-otp`, `/verify-otp`, `/reset`, and `/change`. `POST /api/v1/auth/reauthenticate` rotates the existing session credential after password confirmation.
+- Under `/api/v1/account`, profile and preferences use GET and PATCH. Avatar uses POST and DELETE at `/avatar` and authenticated GET at `/avatar/:revision`. Security activity uses GET at `/security/activity` with an optional `after` cursor. Privacy metadata uses GET at `/privacy`.
+- Sensitive operations use POST at `/email/change/{request,verify-current,verify-new,confirm}`, `/data-export`, and `/delete/{request,verify,confirm}`. The final deletion request requires an email proof and the exact confirmation word `DELETE`.
+- Recovery and account verification are stored separately from signup in `accountchallenges`. OTPs and proof tokens are stored as digests. Defaults are five-minute codes, a 60-second send cooldown, five verification attempts per window, a 15-minute proof lifetime, and five minutes for recent authentication. Configuration is in [the backend environment example](backend/.env.example).
+
+Reset and change screen new passwords through [Pwned Passwords range queries](https://haveibeenpwned.com/API/v3#PwnedPasswords). The backend sends only the first five hex characters of the SHA-1 digest and compares the rest locally. Screening times out after four seconds and fails closed with a retry response. Existing login and signup contracts are preserved.
+
+Avatar uploads accept JPEG, PNG and WebP signatures within a 2 MiB input limit. The server rejects animation and images larger than 4096 pixels per side, strips metadata via re-encoding, and stores one 256 × 256 WebP per account in MongoDB. Retrieval is authorized and uncached. For public deployment, allow `blob:` alongside `'self'` in the frontend `img-src` CSP for client previews. A future object-store adapter should preserve access control, atomic ownership changes, and deletion of replaced objects.
+
+JSON export includes the approved profile fields, preferences, acceptance records, and coarse active-session details. It excludes credential and challenge digests, security event internals, abuse counters, other accounts, and avatar bytes. Account deletion immediately removes the live account, picture, sessions and account-linked challenge and activity records in a transaction. It has no grace period. The permanent user ID is never reused. Email and username values become available after deletion. Anonymous deletion audit receipts and limited quota records follow their TTLs. Deployments must define backup expiry and restoration procedures so restored backups do not silently resurrect deleted accounts.
+
+See the [security audit](SECURITY_AUDIT.md) for verification results and deployment risks.
 
 Get the legal versions, send a code, and submit the latest code from the inbox as `otp`. Use the returned `data.signupToken` for the register request. Keep OTPs, passwords and signup tokens private.
 

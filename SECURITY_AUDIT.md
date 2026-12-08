@@ -2,6 +2,18 @@
 
 ## Summary
 
+### Phases 4 and 5
+
+Defensive verification covered recovery proofs, concurrent password resets, transaction rollback, credential invalidation, two-inbox email changes, profile field allowlists, owned WebP avatars, pagination, recent-authenticated export and live account deletion. The browser regression caught an email-change transition that assumed the successful API response always included a data object. The UI now handles an empty success payload when moving to the new inbox step.
+
+The backend runner reported 12 passed, zero failed and zero skipped on Node.js 26.12.1 and MongoDB 8.0.18 with simulated SMTP and password screening. The Chromium suite covered signup, recovery, password change, profile, avatar, export, email change, deletion, cross-tab invalidation, network retry and six viewport widths. Frontend lint and the production build passed, and both npm audits reported zero known vulnerabilities at verification time. Test files, test commands and the standalone test report were removed afterward.
+
+Recovery request processing provides identical success bodies for eligible, unknown and ineligible email addresses, reuses atomic abuse quotas, and dispatches mail asynchronously. Eligibility checks and database writes can still differ in execution time. No production timing guarantee was tested. OTP delivery is bounded and best effort. If the queue is saturated the user can retry after cooldown. Password screening is fail-closed and uses a padded hash-prefix request. [OWASP recovery guidance](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html) · [Pwned Passwords range queries](https://haveibeenpwned.com/API/v3#PwnedPasswords)
+
+Avatar storage is private, with a fixed input limit, format/signature checks, pixel bounds and metadata-stripping re-encoding. Production should patch the native decoder and validate ingestion capacity. The upload implementation does not make image parser bugs impossible. [OWASP file upload guidance](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html)
+
+Hard deletion covers live records in the transaction. Operations teams must define backup expiry, safe restore, and privacy disclosures. Queued SMTP delivery cannot be recalled. Use first-party HTTPS deployment endpoints and review rate quotas and retention before enabling public account operations. Live SMTP, the production screening endpoint, production ingress and manual assistive-technology checks were outside the local verification.
+
 ### Phase 3
 
 Reviewed seven additional routes covering login, authenticated profile access, and session management. The suite verified shared admission in two independent Node processes, account cooldown, bounded KDF work, password rehash concurrency, cookie and CSRF handling, revocations, database rollback and disconnects, and OTP registration regression. Production-mode HTTP tests checked fail-closed ingress headers and cookie attributes using a simulated authorized proxy connection.

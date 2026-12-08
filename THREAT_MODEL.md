@@ -1,6 +1,6 @@
 # Identra threat model
 
-Scope is signup, password login and browser session management. The audit fixture uses a loopback HTTP listener, a dedicated MongoDB replica-set database, and simulated SMTP.
+Scope is signup, password login, browser sessions, account recovery and the Account Center. The audit fixture uses loopback HTTP, a dedicated MongoDB replica-set database, and simulated SMTP and password screening.
 
 ## Public attack surface
 
@@ -19,10 +19,21 @@ Scope is signup, password login and browser session management. The audit fixtur
 | POST | /api/v1/auth/logout-all | Advances the account session version and clears the current cookie |
 | POST | /api/v1/auth/logout-others | Advances the account session version and carries the current session forward |
 | DELETE | /api/v1/auth/sessions/:sessionId | Confirms ownership and revokes one session |
+| POST | /api/v1/auth/password/* | Issues and verifies recovery challenges, resets a password or checks authenticated password change |
+| POST | /api/v1/auth/reauthenticate | Verifies the current password and rotates the session credential |
+| GET, PATCH | /api/v1/account/profile and /preferences | Reads and edits allowlisted settings belonging to the signed-in account |
+| GET, POST, DELETE | /api/v1/account/avatar | Processes bounded image data and retrieves or removes the account’s picture |
+| GET | /api/v1/account/privacy and /security/activity | Reads owned policy acknowledgements and cursor-paginated activity |
+| POST | /api/v1/account/email/change/*, /data-export and /delete/* | Requires recent authentication and session CSRF protection. Email change and deletion also require mailbox proof. |
 
-Express and CORS also handle implicit HEAD for GET routes and preflight OPTIONS. Account edits, administrator routes, recovery, MFA enrollment, discovery, OAuth and OIDC endpoints are future scope.
+Express and CORS also handle implicit HEAD for GET routes and preflight OPTIONS. Administrator routes, MFA enrollment, discovery, OAuth and OIDC endpoints are future scope.
 
 ## Trust boundaries
+
+- Recovery, email change and deletion use independent purpose namespaces. Recovery binds a digest to the original email, account and session version. Email change and deletion additionally bind proofs to the current session. Transactional account locking serializes credential changes, challenge issuance and hard deletion.
+- The password screening provider receives a five-character SHA-1 prefix only. Identra checks the suffix locally. Availability and TLS trust affect the availability of password changes. During failure, existing passwords and proofs remain valid until their original expiration.
+- Avatar uploads are hostile binary input, decoded under size, pixel and parallelism limits and normalized to WebP. The avatar collection is private and retrieval requires the owning account.
+- Exports are generated on demand after fresh authentication. Deletion removes live account-linked records transactionally. Backups, outbound mail and pseudonymous short-lived abuse counters follow their own retention boundaries.
 
 - The client supplies every request value. Request validation projects strict shapes. Account status, verification timestamps, role and identifiers come from server-side logic.
 - The proxy and API boundary determines client IP and transport security. The application defaults to the socket peer. Deployment configuration must establish the canonical host, HTTPS, and client identity.

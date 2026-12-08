@@ -20,21 +20,30 @@
 
 ## Verification workflow
 
-Run tests before completing changes. Record the results in the relevant project or audit notes, then remove the test files, fixtures, scripts and dependencies added solely for that verification.
+Run tests before completing changes. Record the results in this status file or the security audit, then remove the test files, fixtures, scripts, dependencies and standalone reports added solely for that verification.
+
+## Phases 4 and 5
+
+- Password recovery uses purpose-bound email OTPs, cooldown and attempt budgets, and single-use reset credentials. Reset and signed-in password change update the hash, invalidate all sessions and outstanding account proofs, and record a security event in one transaction. Users sign in again after either operation.
+- Recent password confirmation rotates the existing session and CSRF token. Email change requires codes sent to the old and new inboxes before updating the email, retaining the permanent user ID and ending existing sessions.
+- The Account Center provides profile and preferences editing, authenticated avatars, devices and sessions, security activity, privacy export, and OTP-verified immediate deletion. Optional usernames and separate names are editable only after signup.
+- MongoDB adds `accountchallenges` with expiration and account lookup indexes, and `accountavatars` with one WebP per account. The User collection enforces unique populated usernames through its partial unique index. Activity pagination uses a compound account/time index.
+- Password recovery uses `/api/v1/auth/password/*` and reauthentication uses `/api/v1/auth/reauthenticate`. Profile, avatar, preferences, activity, email change, data export and deletion live under `/api/v1/account`. Existing signup, login and session endpoints retain their response formats.
+- Password reset and change use a padded k-anonymous password range lookup. Provider failure pauses the password change and preserves the verification proof for a retry within its lifetime. Security notifications are rate-limited by event class.
+- The backend runner reported 12 passed. The Chromium account flow, frontend lint and production build passed, and both dependency audits returned zero known vulnerabilities. See the [security audit](SECURITY_AUDIT.md) for evidence and deployment risks.
 
 ## Frontend verification
 
 - Lint and production build passed. The frontend npm audit reported zero known vulnerabilities.
 - The production build completed signup end to end in Chromium using the actual backend, an isolated MongoDB replica set, and simulated SMTP. Checks covered OTP paste and keyboard editing, resend and expiry, wrong codes, token expiry and replay rejection, profile validation, duplicate submission prevention, navigation, refresh, network interruption, rate limits, and browser storage.
 - Signup screenshots cover 1920, 1440, 1024, 768, 390 and 320 pixels. Automated axe checks found no violations on the checked screens. Native mobile autofill, screen reader behavior and live inbox delivery remain unverified.
-- See [desktop](frontend/screenshots/signup-1440.png), [mobile](frontend/screenshots/signup-390.png), [dark theme](frontend/screenshots/signup-dark.png), and the [verification step](frontend/screenshots/verification.png).
 
 ## Before public registration
 
 - Publish the actual Terms of service and Privacy notice, then configure their public HTTPS URLs and matching backend policy versions.
 - Validate the production proxy and routing configuration, distributed quotas, database access controls, SMTP deliverability, abuse monitoring and telemetry redaction.
-- Establish compromised-password screening and plan legacy unverified account recovery. Keep email verification scoped to proving mailbox control.
+- Validate live password screening availability and plan legacy unverified account recovery. Keep email verification scoped to proving mailbox control.
 
 ## Remaining roadmap
 
-Account editing and recovery, MFA and passkeys, developer console, application registration, OAuth and OpenID Connect remain future phases.
+MFA and passkeys, developer console, organizations, application registration, OAuth and OpenID Connect remain future phases.
