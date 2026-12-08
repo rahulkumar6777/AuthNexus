@@ -32,6 +32,8 @@ export async function takeQuota(scope, identity, limit, windowMs, mode = "fixed"
 }
 
 export const redisRateLimitStore = (scope, limit, windowMs) => ({
+    // Express uses the namespace to distinguish layered limiters on the same request.
+    prefix: `${redisPrefix}:quota:${scope}:`,
     increment: key => takeQuota(scope, key, limit, windowMs, "rolling"),
     decrement: key => redisCommand([
         "EVAL", 'if (tonumber(redis.call("GET", KEYS[1])) or 0) > 0 then return redis.call("DECR", KEYS[1]) end',
